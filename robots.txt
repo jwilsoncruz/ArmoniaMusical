@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Añade tu sitemap cuando tengas el dominio:
+# Sitemap: https://TU-USUARIO.github.io/TU-REPO/sitemap.xml
