@@ -181,7 +181,7 @@ button,.btn,.chip,.wk,.bk{touch-action:manipulation;-webkit-tap-highlight-color:
 </div></div></section>
 
 <section id="inscripcion"><div class="wrap"><div class="rv" style="text-align:center"><span class="eyebrow">Inscripciones abiertas · Cupos limitados</span><h2>Reserva tu cupo</h2></div>
-<form class="form rv" id="enroll" novalidate aria-label="Formulario de inscripción"><input id="hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+<form class="form rv" id="enroll" novalidate aria-label="Formulario de inscripción"><input id="hp" name="zq7" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
 <div class="fg"><div class="fld"><label for="fn">Nombre</label><input id="fn" autocomplete="given-name" placeholder="Ej. María" maxlength="40"><span class="err"></span></div>
 <div class="fld"><label for="fa">Apellido</label><input id="fa" autocomplete="family-name" placeholder="Ej. Gómez" maxlength="40"><span class="err"></span></div>
 <div class="fld full"><label for="fc">Celular</label><input id="fc" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ej. 69657045" maxlength="20"><span class="err"></span></div></div>
@@ -238,12 +238,12 @@ function judge(m){const t=(performance.now()-G.t0)/1000;let c=null,bd=.4;G.n.for
 function fin(){const a=G.auto,h=G.hits,l=G.n.length,sc=G.sc;if(a){stop();return}G.run=0;const q=Math.round(h/l*100),st=q>=90?3:q>=60?2:q>=30?1:0;ov.hidden=false;ov.innerHTML=`<b>${'⭐'.repeat(st)||'🎵'}</b>${q}% de notas · ${sc} puntos<br>${st==3?'¡Eres todo un pianista!':'¡Sigue practicando, vas muy bien!'}`}
 const sg=$('#songs');SONGS.forEach((s,i)=>{const b=document.createElement('button');b.className='chip'+(i?'':' on');b.type='button';b.innerHTML=`${s.e} ${s.n}<small>${s.d}</small>`;b.onclick=()=>{G.sel=i;$$('.chip').forEach((c,j)=>c.classList.toggle('on',j==i));stop()};sg.appendChild(b)});
 $('#play').onclick=()=>start(0);$('#demo').onclick=()=>start(1);$('#spd').onclick=e=>{G.slow=!G.slow;e.target.textContent='Velocidad: '+(G.slow?'Lenta':'Normal')};idle();
-function guardar(n,a,c){try{fetch('https://firestore.googleapis.com/v1/projects/academiapiano-d3126/databases/(default)/documents/preinscripciones?key=AIzaSyDPQ8rV1dgiF4dzYXrUATaN2vjURz5__k8',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{nombre:{stringValue:n},apellido:{stringValue:a},celular:{stringValue:c},fecha:{timestampValue:new Date().toISOString()},estado:{stringValue:'nueva'},origen:{stringValue:'web'}}})}).catch(()=>{})}catch(e){}}
+function guardar(n,a,c){return fetch('https://firestore.googleapis.com/v1/projects/academiapiano-d3126/databases/(default)/documents/preinscripciones?key=AIzaSyDPQ8rV1dgiF4dzYXrUATaN2vjURz5__k8',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{nombre:{stringValue:n},apellido:{stringValue:a},celular:{stringValue:c},fecha:{timestampValue:new Date().toISOString()},estado:{stringValue:'nueva'},origen:{stringValue:'web'}}})}).then(r=>r.ok?'✔ Solicitud guardada en la intranet':r.text().then(t=>{console.error('Preinscripción no guardada',r.status,t);return'✖ No se guardó (error '+r.status+'): '+(r.status===403?'las reglas de Firestore no permiten guardar; hay que publicar las reglas nuevas':t.slice(0,140))})).catch(e=>{console.error(e);return'✖ No se pudo conectar: '+e.message})}
 const ef=$('#enroll'),gv=id=>$('#'+id).value.trim();
 function chk(id,fn,m){const el=$('#'+id),bad=!fn(gv(id));el.classList.toggle('bad',bad);el.parentNode.querySelector('.err').textContent=bad?m:'';return !bad}
 ef.addEventListener('submit',e=>{e.preventDefault();const nm=s=>/^[\p{L}][\p{L} .'-]{1,39}$/u.test(s);
 const r=[chk('fn',nm,'Escribe tu nombre'),chk('fa',nm,'Escribe tu apellido'),chk('fc',s=>{const d=s.replace(/\D/g,'');return /^[\d\s+()-]+$/.test(s)&&d.length>=7&&d.length<=15},'Escribe un celular válido')];if(r.includes(false))return;
-if(!$('#hp').value)guardar(gv('fn'),gv('fa'),gv('fc'));
+if(!$('#hp').value)guardar(gv('fn'),gv('fa'),gv('fc')).then(m=>{if(location.hash==='#debug')$('#ok').textContent=m});
 const t=`Hola, quiero inscribirme en Armonía Musical.\n\nNombre: ${gv('fn')}\nApellido: ${gv('fa')}\nCelular: ${gv('fc')}`,a=document.createElement('a');
 a.href='https://wa.me/59169657045?text='+encodeURIComponent(t);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
 $('#ok').textContent='¡Listo! Se abrió WhatsApp: solo falta pulsar enviar.';ef.reset()});

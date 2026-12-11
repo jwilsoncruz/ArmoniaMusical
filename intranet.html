@@ -158,7 +158,7 @@ service cloud.firestore {
 
 <div id="vApp" hidden>
 <header><span class="mk" id="mk">♪</span><img id="lg" alt="" hidden style="height:36px;border-radius:6px;background:#fff"><h1 id="ttl">Armonía Musical</h1><small class="vv2"></small>
-<a class="hb" href="index.html">Sitio web</a><button class="hb" id="bG">❓ Guía</button><button class="hb" id="bA">⚙️</button></header>
+<a class="hb" href="index.html">Sitio web</a><button class="hb" id="bG">❓ Guía</button><button class="hb" id="bA">⚙️</button><button class="hb" id="bX">Salir</button></header>
 <div id="er" hidden></div>
 <nav id="nav"></nav>
 <main id="m"></main>
@@ -180,6 +180,8 @@ service cloud.firestore {
 <div><label>Día de cobro (1-28)*</label><input id="pd" type="number" min="1" max="28" value="5"></div>
 <div><label>Fecha de inscripción</label><input id="st" type="date"></div>
 <div><label>Docente</label><select id="dc"></select></div><div><label>NIT / CI (para recibo)</label><input id="ni"></div><div><label>Razón social</label><input id="rz"></div>
+<div><label>Padres VIP</label><select id="vp"><option value="">No</option><option value="1">Sí, ven la clase en vivo</option></select></div>
+<div style="grid-column:1/-1"><label>Enlace de la clase en vivo (opcional)</label><input id="cu2" type="url" placeholder="https://meet.google.com/..."></div>
 </div>
 <p class="mut" id="sF"></p>
 <label style="margin-top:8px">Notas</label><textarea id="nt" rows="2"></textarea>
@@ -199,6 +201,8 @@ service cloud.firestore {
 <li><b>Resumen:</b> clases de hoy, cobros próximos e ingresos del mes.</li>
 <li><b>Roles:</b> administrador (todo), secretaria (alumnos, cobros, recibos, informes), ayudante (ver alumnos, horario y cupos) y docente (solo ve a sus alumnos). El administrador los asigna en ⚙️ Ajustes → Usuarios.</li>
 <li><b>Recibos:</b> al pulsar Cobrar se genera un recibo numerado para imprimir o enviar por WhatsApp. Es un recibo interno, no una factura fiscal.</li>
+<li><b>Pagos parciales:</b> en Cobrar puedes escribir un monto menor a la cuota. El recibo muestra el saldo y el alumno sigue pendiente hasta completar el mes.</li>
+<li><b>Padres VIP:</b> marca “VIP” en el alumno y pega el enlace de la clase en vivo (Meet, Zoom o YouTube privado). Desde Alumnos envías el enlace por WhatsApp a los padres.</li>
 <li><b>Informes:</b> lista de alumnos, deudores y cobros del mes, para imprimir o descargar en CSV.</li>
 <li>Los datos se guardan en la nube y se actualizan solos en todos los dispositivos con sesión iniciada.</li>
 <li><b>⚙️ Ajustes:</b> nombre de la academia, modo oscuro, cerrar sesión e importar datos de la versión anterior.</li>
@@ -215,6 +219,7 @@ service cloud.firestore {
 <div><label>Facebook</label><input id="bf"></div><div><label>Instagram</label><input id="bi"></div><div><label>TikTok</label><input id="bk"></div></div>
 <img id="bp" alt="" hidden style="height:50px;margin-top:6px;background:#fff">
 <div class="f" style="margin-top:8px"><div><label>Alumnos a la vez (pianos/profesores)</label><input id="ca" type="number" min="1" value="1"></div><div><label>Duración de cada clase (min)</label><input id="sl" type="number" min="15" step="15" value="45"></div></div>
+<label style="margin-top:8px">Enlace de la cámara en vivo para padres VIP (por defecto)</label><input id="cu" type="url" placeholder="https://meet.google.com/...">
 <label style="margin-top:8px">Horario de atención (deja vacío el día cerrado)</label><div id="hh"></div></div>
 <div class="row" style="margin:8px 0"><button class="g" id="th">Modo claro/oscuro</button><button class="g" id="lo">Cerrar sesión</button></div>
 <div id="usrA"><h2>Usuarios y roles</h2><p class="mut">Crea los usuarios en Firebase → Authentication. Al entrar por primera vez aparecen aquí como “pendiente” y tú les asignas el rol.</p><div id="uL"></div></div>
@@ -227,6 +232,7 @@ service cloud.firestore {
 <div class="ov" id="oC"><div class="md"><h3>Registrar cobro</h3><p class="mut" id="cT2"></p>
 <div class="f"><div><label>Monto (Bs.)</label><input id="cA" type="number" min="0"></div><div><label>Forma de pago</label><select id="cM"><option>Efectivo</option><option>QR</option><option>Transferencia</option></select></div></div>
 <label style="margin-top:8px">Observación</label><input id="cN">
+<p class="mut" id="cH"></p><p class="mut over" id="cE2"></p>
 <div class="row" style="margin-top:10px"><button class="b" id="cOk2">Cobrar y generar recibo</button><button class="g" id="cNo">Cancelar</button></div></div></div>
 <div class="ov" id="oR"><div class="md"><div id="rB" style="background:#fff;border-radius:8px"></div><div class="row" style="margin-top:10px"><button class="b" id="rPr">Imprimir</button><a class="g" id="rWa" target="_blank" rel="noopener">Enviar por WhatsApp</a><button class="g" id="rCl">Cerrar</button></div></div></div>
 <div id="pa"></div>
@@ -234,7 +240,7 @@ service cloud.firestore {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const VER='2.3.0',CK='acadpiano.fbcfg',SK='acadpiano.seen2',TK='acadpiano.theme';
+const VER='2.4.0',CK='acadpiano.fbcfg',SK='acadpiano.seen2',TK='acadpiano.theme';
 const DAYS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const $=i=>document.getElementById(i);
@@ -271,7 +277,7 @@ function boot(){
         await ref.set({email:u.email,name:u.email.split('@')[0],role});if(role==='admin')await db.doc('config/admin').set({uid:u.uid})}
       unsub.push(ref.onSnapshot(x=>{S.me=x.data()||{};const r=S.role;S.role=S.me.role;if(r!==S.role)startData();else render()},fail));
     }catch(e){fail(e)}
-    unsub.push(db.doc('config/academia').onSnapshot(d=>{if(d.exists){const c=d.data();if(c.name)S.name=c.name;if(c.cap)S.cap=c.cap;if(c.slot)S.slot=c.slot;if(c.hours)S.hours=c.hours;S.brand=Object.assign({},DEFB,c.brand||{});applyBrand()}render()},fail));
+    unsub.push(db.doc('config/academia').onSnapshot(d=>{if(d.exists){const c=d.data();if(c.name)S.name=c.name;if(c.cap)S.cap=c.cap;if(c.slot)S.slot=c.slot;if(c.hours)S.hours=c.hours;S.camUrl=c.camUrl||'';S.brand=Object.assign({},DEFB,c.brand||{});applyBrand()}render()},fail));
     if(!ls.g(SK))$('oG').classList.add('on');
   });
 }
@@ -293,13 +299,13 @@ function pend(s){
   if(over.length)status='over';
   return{over,status,diff};
 }
-const stLabel=(p,s)=>p.status==='over'?'Vencido ('+p.over.length+' mes'+(p.over.length>1?'es':'')+')':p.status==='soon'?(p.diff===0?'Vence hoy':'Vence en '+p.diff+' d'):p.status==='up'?'Cobro día '+s.payDay:'Al día';
+const stLabel=(p,s)=>{const c=mk(today()),a=part(s,c),sd=a?' · saldo '+bs(s.fee-a):'';return p.status==='over'?'Vencido ('+p.over.length+' mes'+(p.over.length>1?'es':'')+') · debe '+bs(owe(s,p)):p.status==='soon'?(p.diff===0?'Vence hoy':'Vence en '+p.diff+' d')+sd:p.status==='up'?'Cobro día '+s.payDay+sd:'Al día'};
 function wa(s,kind){
   let n=String(s.tel||'').replace(/\D/g,'');if(n.length===8)n='591'+n;
   const who=s.tutor||s.name,p=pend(s);
   const mon=p.over.length?p.over.map(k=>MES[+k.slice(5)-1]).join(', '):MES[today().getMonth()];
   const msg=kind==='cl'?`Hola ${who}, le recordamos la clase de piano de ${s.name}: ${DAYS[s.day]} a las ${s.time}. ¡Los esperamos! — ${S.name}`
-   :`Hola ${who}, le recordamos el pago de la mensualidad de piano de ${s.name} (${mon}): ${bs(s.fee*Math.max(1,p.over.length))}. Fecha de cobro: día ${s.payDay}. Gracias. — ${S.name}`;
+   :`Hola ${who}, le recordamos el pago de la mensualidad de piano de ${s.name} (${mon}): ${bs(p.over.length?owe(s,p):s.fee-part(s,mk(today())))}. Fecha de cobro: día ${s.payDay}. Gracias. — ${S.name}`;
   return'https://wa.me/'+n+'?text='+encodeURIComponent(msg);
 }
 function conflicts(){const c=new Set();S.students.forEach(a=>{if(freeAt(a.day,a.time,a.dur,a.id)<=0)c.add(a.id)});return c}
@@ -338,12 +344,13 @@ function startData(){
 }
 function tabsFor(){const t=[['r','Resumen'],['a','Alumnos'],['h','Horario']];if(can('pre'))t.splice(1,0,['s','Nuevos']);if(S.role!=='docente')t.push(['c','Cupos']);if(can('pay'))t.push(['p','Pagos']);if(can('rec'))t.push(['x','Recibos']);if(can('rep'))t.push(['i','Informes']);return t}
 const hdr=()=>{const b=S.brand||{},l=(a,f)=>a.filter(Boolean).map(esc).join(' · ');return`<div style="display:flex;gap:12px;align-items:center;border-bottom:3px solid ${b.color||'#F15A22'};padding-bottom:8px;margin-bottom:10px">${b.logo?`<img src="${b.logo}" alt="" style="height:60px">`:''}<div><b style="font-size:20px">${esc(S.name)}</b><div style="font-size:12px">${l([b.dir,b.tel&&'Tel/WhatsApp: '+b.tel,b.email,b.nit&&'NIT: '+b.nit])}</div><div style="font-size:12px">${l([b.fb&&'Facebook: '+b.fb,b.ig&&'Instagram: '+b.ig,b.tk&&'TikTok: '+b.tk])}</div></div></div>`};
-const rcHTML=r=>`<div style="font-family:system-ui,sans-serif;color:#111;background:#fff;padding:10px;font-size:14px">${hdr()}<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">RECIBO N° ${rno(r.num)}</h2><div>Fecha: ${esc(r.date)}</div></div><table class="rt"><tr><td><b>Recibí de</b></td><td>${esc(r.studentName)}${r.tutor?' (Tutor: '+esc(r.tutor)+')':''}</td></tr>${r.nit||r.rs?`<tr><td><b>Facturar a</b></td><td>${esc(r.rs||'')} ${r.nit?'NIT/CI: '+esc(r.nit):''}</td></tr>`:''}<tr><td><b>Concepto</b></td><td>${esc(r.concept)}${r.note?' — '+esc(r.note):''}</td></tr><tr><td><b>Forma de pago</b></td><td>${esc(r.method)}</td></tr><tr><td><b>Monto</b></td><td style="font-size:18px"><b>${bs(r.amount)}</b></td></tr></table><p style="margin-top:46px;text-align:center;font-size:12px">__________________________<br>Firma y sello · Atendió: ${esc(r.by)}</p><p style="font-size:11px;color:#555">Recibo interno de pago. No es una factura fiscal.</p></div>`;
+const rcHTML=r=>`<div style="font-family:system-ui,sans-serif;color:#111;background:#fff;padding:10px;font-size:14px">${hdr()}<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">RECIBO N° ${rno(r.num)}</h2><div>Fecha: ${esc(r.date)}</div></div><table class="rt"><tr><td><b>Recibí de</b></td><td>${esc(r.studentName)}${r.tutor?' (Tutor: '+esc(r.tutor)+')':''}</td></tr>${r.nit||r.rs?`<tr><td><b>Facturar a</b></td><td>${esc(r.rs||'')} ${r.nit?'NIT/CI: '+esc(r.nit):''}</td></tr>`:''}<tr><td><b>Concepto</b></td><td>${esc(r.concept)}${r.note?' — '+esc(r.note):''}</td></tr><tr><td><b>Forma de pago</b></td><td>${esc(r.method)}</td></tr><tr><td><b>Monto</b></td><td style="font-size:18px"><b>${bs(r.amount)}</b></td></tr>${r.total!=null&&(r.parcial||r.total>r.amount)?`<tr><td><b>Acumulado del mes</b></td><td>${bs(r.total)}</td></tr><tr><td><b>Saldo pendiente</b></td><td>${bs(r.balance)}</td></tr>`:''}</table><p style="margin-top:46px;text-align:center;font-size:12px">__________________________<br>Firma y sello · Atendió: ${esc(r.by)}</p><p style="font-size:11px;color:#555">Recibo interno de pago. No es una factura fiscal.</p></div>`;
 function printHTML(h){$('pa').innerHTML='<div style="font-family:system-ui,sans-serif;color:#111">'+h+'</div>';window.print()}
 function showR(r){if(!r)return;curR=r;$('rB').innerHTML=rcHTML(r);
-  $('rWa').href='https://wa.me/'+pnum(r.tel)+'?text='+encodeURIComponent(`Recibo N° ${rno(r.num)} — ${S.name}\nAlumno: ${r.studentName}\nConcepto: ${r.concept}\nMonto: ${bs(r.amount)} (${r.method})\nFecha: ${r.date}\n¡Gracias!`);$('oR').classList.add('on')}
-function openC(id){const s=S.students.find(x=>x.id===id);if(!s)return;payS=s;payK=pend(s).over[0]||mk(today());$('cT2').textContent=s.name+' — '+MES[+payK.slice(5)-1]+' '+payK.slice(0,4);$('cA').value=s.fee;$('cM').value='Efectivo';$('cN').value='';$('oC').classList.add('on')}
-function anular(id){if(delArm!==id){delArm=id;return render()}delArm=null;const r=S.receipts.find(x=>x.id===id);if(!r)return;const b=db.batch();b.delete(db.collection('receipts').doc(id));b.update(col().doc(r.studentId),{['paid.'+r.month]:firebase.firestore.FieldValue.delete()});b.commit().catch(fail)}
+  $('rWa').href='https://wa.me/'+pnum(r.tel)+'?text='+encodeURIComponent(`Recibo N° ${rno(r.num)} — ${S.name}\nAlumno: ${r.studentName}\nConcepto: ${r.concept}\nMonto: ${bs(r.amount)} (${r.method})${r.parcial?'\nSaldo pendiente: '+bs(r.balance):''}\nFecha: ${r.date}\n¡Gracias!`);$('oR').classList.add('on')}
+function openC(id){const s=S.students.find(x=>x.id===id);if(!s)return;payS=s;payK=pend(s).over[0]||mk(today());const a=part(s,payK),rem=s.fee-a;$('cT2').textContent=s.name+' — '+MES[+payK.slice(5)-1]+' '+payK.slice(0,4);$('cH').textContent='Cuota '+bs(s.fee)+(a?' · ya abonó '+bs(a):'')+' · saldo '+bs(rem)+'. Puedes cobrar menos para registrar un pago parcial.';$('cE2').textContent='';$('cA').value=rem;$('cM').value='Efectivo';$('cN').value='';$('oC').classList.add('on')}
+function anular(id){if(delArm!==id){delArm=id;return render()}delArm=null;const r=S.receipts.find(x=>x.id===id);if(!r)return;const sref=col().doc(r.studentId),rref=db.collection('receipts').doc(id),FV=firebase.firestore.FieldValue;
+  db.runTransaction(async t=>{const sd=await t.get(sref);t.delete(rref);if(!sd.exists)return;const d=sd.data(),k=r.month,tot=Math.max(0,(((d.partial||{})[k])||0)-r.amount),u={};u['partial.'+k]=tot>0?tot:FV.delete();if(tot<(d.fee||0)-0.001)u['paid.'+k]=FV.delete();t.update(sref,u)}).catch(fail)}
 function renderU(){$('uL').innerHTML=S.users.map(u=>`<div class="row" style="margin-bottom:6px"><div class="sp"><input data-un="${u.id}" value="${esc(u.name)}"><span class="mut">${esc(u.email)}</span></div><select data-ur="${u.id}" ${u.id===S.uid?'disabled':''}>${ROLES.map(r=>`<option ${r===u.role?'selected':''}>${r}</option>`).join('')}</select></div>`).join('')}
 const rX=()=>S.receipts.map(r=>`<div class="card row"><div class="sp"><b>N° ${rno(r.num)}</b> · ${esc(r.studentName)}<div class="mut">${esc(r.date)} · ${esc(r.concept)} · ${esc(r.method)} · ${bs(r.amount)}</div></div><button class="g" data-rp="${r.id}">Ver / imprimir</button>${can('del')?`<button class="g d" data-an="${r.id}">${delArm===r.id?'¿Seguro?':'Anular'}</button>`:''}</div>`).join('')||'<div class="card empty">Aún no hay recibos. Se crean al cobrar en Pagos.</div>';
 const rI=()=>`<div class="card"><div class="f"><div><label>Informe</label><select id="it"><option value="al">Lista de alumnos</option><option value="mo">Alumnos con deuda</option><option value="co">Cobros del mes</option></select></div><div><label>Mes (para cobros)</label><input id="im" type="month" value="${mk(today())}"></div></div><div class="row" style="margin-top:8px"><button class="b" id="gen">Generar</button><button class="g" id="ipr">Imprimir</button><button class="g" id="csv">Descargar CSV</button></div></div><div class="card" id="ro" style="overflow:auto"><span class="mut">Elige un informe y pulsa Generar.</span></div>`;
@@ -352,7 +359,7 @@ async function gen(){
   const t=$('it').value,m=$('im').value||mk(today());let title,head,rows;
   const ss=[...S.students].sort((a,b)=>a.name.localeCompare(b.name));
   if(t==='al'){title='Lista de alumnos';head=['Alumno','Edad','Nivel','Docente','Clase','Cuota','Teléfono','Estado'];rows=ss.map(s=>[s.name,s.age||'',s.level,dName(s.docenteUid),DAYS[s.day]+' '+s.time,bs(s.fee),s.tel,stLabel(pend(s),s)])}
-  else if(t==='mo'){title='Alumnos con deuda';head=['Alumno','Tutor','Teléfono','Meses vencidos','Deuda'];rows=ss.map(s=>({s,p:pend(s)})).filter(x=>x.p.over.length).map(({s,p})=>[s.name,s.tutor||'',s.tel,p.over.map(k=>MES[+k.slice(5)-1]).join(', '),bs(s.fee*p.over.length)]);rows.push(['TOTAL','','','',bs(ss.reduce((a,s)=>a+s.fee*pend(s).over.length,0))])}
+  else if(t==='mo'){title='Alumnos con deuda';head=['Alumno','Tutor','Teléfono','Meses vencidos','Deuda'];rows=ss.map(s=>({s,p:pend(s)})).filter(x=>x.p.over.length).map(({s,p})=>[s.name,s.tutor||'',s.tel,p.over.map(k=>MES[+k.slice(5)-1]).join(', '),bs(owe(s,p))]);rows.push(['TOTAL','','','',bs(ss.reduce((a,s)=>a+owe(s,pend(s)),0))])}
   else{title='Cobros de '+MES[+m.slice(5)-1]+' '+m.slice(0,4);head=['N°','Fecha','Alumno','Concepto','Forma','Monto'];
     try{const q=await db.collection('receipts').where('date','>=',m+'-01').where('date','<=',m+'-31').get(),rs=q.docs.map(d=>d.data()).sort((a,b)=>a.num-b.num);
       rows=rs.map(r=>[rno(r.num),r.date,r.studentName,r.concept,r.method,bs(r.amount)]);
@@ -364,10 +371,16 @@ function csv(){if(!REP.head.length)return;const t=[REP.head,...REP.rows].map(r=>
 const NP=()=>S.pre.filter(q=>q.estado==='nueva').length;
 const fmtD=t=>{const d=t&&t.toDate?t.toDate():new Date(t);return d.toLocaleDateString('es-BO')+' '+d.toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit'})};
 const rS=()=>(S.pre.length?'<p class="mut">Solicitudes del formulario “Reserva tu cupo” del sitio web. Contacta por WhatsApp y pulsa Inscribir cuando confirmen.</p>':'')+(S.pre.map(q=>`<div class="card row"><div class="sp"><b>${esc(q.nombre)} ${esc(q.apellido)}</b><div class="mut">📞 ${esc(q.celular)} · ${fmtD(q.fecha)}</div></div><span class="badge ${q.estado==='nueva'?'soon':q.estado==='inscrita'?'ok':'up'}">${esc(q.estado)}</span><a class="g" target="_blank" rel="noopener" href="https://wa.me/${pnum(q.celular)}?text=${encodeURIComponent('Hola '+q.nombre+', te escribimos de '+S.name+' por tu solicitud de clases de piano. ¿En qué podemos ayudarte?')}">WhatsApp</a>${q.estado!=='inscrita'?`<button class="b" data-pi="${q.id}">Inscribir</button>`:''}${q.estado==='nueva'?`<button class="g" data-pc="${q.id}">Contactada</button>`:''}<button class="g d" data-pd="${q.id}">${delArm===q.id?'¿Seguro?':'Eliminar'}</button></div>`).join('')||'<div class="card empty">Aún no hay solicitudes. Llegarán desde el formulario “Reserva tu cupo” del sitio web.</div>');
+const part=(s,k)=>((s.partial||{})[k])||0;
+const owe=(s,p)=>p.over.reduce((a,k)=>a+Math.max(0,s.fee-part(s,k)),0);
+const tgt=p=>p.over[0]||mk(today());
+const plNote=(s,p)=>{const k=tgt(p),a=part(s,k);return a>0&&!(s.paid||{})[k]?' · abonó '+bs(a)+' de '+MES[+k.slice(5)-1]:''};
+const camOf=s=>s.camUrl||S.camUrl||'';
+const liveBtns=s=>s.vip&&camOf(s)?`<a class="g" target="_blank" rel="noopener" href="${esc(camOf(s))}">📹 Abrir clase</a>`+(can('edit')?`<a class="g" target="_blank" rel="noopener" href="https://wa.me/${pnum(s.tel)}?text=${encodeURIComponent('Hola '+(s.tutor||s.name)+', como familia VIP de '+S.name+' puede ver la clase de '+s.name+' en vivo ('+DAYS[s.day]+' '+s.time+') en este enlace: '+camOf(s))}">Enviar enlace a padres</a>`:''):'';
 function rR(){
   const t=today(),dow=(t.getDay()+6)%7,cur=mk(t);
   const P=can('pay'),st=S.students.map(s=>({s,p:pend(s)})),over=st.filter(x=>x.p.status==='over'),soon=st.filter(x=>x.p.status==='soon');
-  const debt=over.reduce((a,x)=>a+x.s.fee*x.p.over.length,0),inc=S.students.reduce((a,s)=>a+((s.paid||{})[cur]?+s.fee:0),0);
+  const debt=over.reduce((a,x)=>a+owe(x.s,x.p),0),inc=S.students.reduce((a,s)=>a+(part(s,cur)||((s.paid||{})[cur]?+s.fee:0)),0);
   const hoy=S.students.filter(s=>s.day===dow).sort((a,b)=>tm(a.time)-tm(b.time));
   let h=`<div class="grid"><div class="card kpi"><b>${S.students.length}</b><span>Alumnos activos</span></div>${P?`<div class="card kpi"><b>${bs(inc)}</b><span>Cobrado en ${MES[t.getMonth()]}</span></div><div class="card kpi"><b class="over">${bs(debt)}</b><span>Por cobrar (vencido)</span></div>`:''}<div class="card kpi"><b>${hoy.length}</b><span>Clases hoy</span></div>${S.role!=='docente'?`<div class="card kpi"><b>${freeTotal()}</b><span>Cupos libres por semana</span></div>`:''}</div>${P?'<h2>🔔 Recordatorios de cobro</h2>':''}`;
   const rem=[...over,...soon];
@@ -378,10 +391,10 @@ function rR(){
 function rA(){
   let h=can('edit')?'<div class="row" style="margin-bottom:10px"><button class="b" id="add">+ Inscribir alumno</button></div>':'';
   if(!S.students.length)return h+'<div class="card empty">Aún no hay alumnos. Pulsa “Inscribir alumno”.</div>';
-  return h+[...S.students].sort((a,b)=>a.name.localeCompare(b.name)).map(s=>`<div class="card"><div class="row"><div class="sp"><b>${esc(s.name)}</b> <span class="mut">${s.age?s.age+' años · ':''}${esc(s.level)}</span>
+  return h+[...S.students].sort((a,b)=>a.name.localeCompare(b.name)).map(s=>`<div class="card"><div class="row"><div class="sp"><b>${esc(s.name)}</b> <span class="mut">${s.age?s.age+' años · ':''}${esc(s.level)}</span>${s.vip?' <span class="badge ok">⭐ VIP</span>':''}
   <div class="mut">${DAYS[s.day]} ${s.time}–${endT(s.time,s.dur)} · ${bs(s.fee)}/mes · cobro día ${s.payDay}</div>
   <div class="mut">👨‍🏫 ${esc(dName(s.docenteUid))} · 📞 ${esc(s.tel)}${s.tutor?' · Tutor: '+esc(s.tutor):''}${s.start?' · Desde '+s.start:''}</div>${s.notes?'<div class="mut">📝 '+esc(s.notes)+'</div>':''}</div>
-  ${can('edit')?`<button class="g" data-e="${s.id}">Editar</button>`:''}${can('del')?`<button class="g d" data-d="${s.id}">${delArm===s.id?'¿Seguro?':'Eliminar'}</button>`:''}</div></div>`).join('');
+  ${liveBtns(s)}${can('edit')?`<button class="g" data-e="${s.id}">Editar</button>`:''}${can('del')?`<button class="g d" data-d="${s.id}">${delArm===s.id?'¿Seguro?':'Eliminar'}</button>`:''}</div></div>`).join('');
 }
 function rH(){
   const c=conflicts();let h=c.size?'<div class="card over">⚠️ Hay clases que se cruzan en el mismo horario (marcadas en rojo).</div>':'';
@@ -394,8 +407,8 @@ function rP(){
   const ord={over:0,soon:1,up:2,ok:3};
   return S.students.map(s=>({s,p:pend(s)})).sort((a,b)=>ord[a.p.status]-ord[b.p.status]||a.s.name.localeCompare(b.s.name)).map(({s,p})=>{
     const last=Object.keys(s.paid||{}).sort().pop();
-    return`<div class="card"><div class="row"><div class="sp"><b>${esc(s.name)}</b><div class="mut">${bs(s.fee)}/mes · cobro día ${s.payDay}${last?' · Último pago: '+s.paid[last]:''}</div></div><span class="badge ${p.status}">${stLabel(p,s)}</span></div>
-    <div class="row" style="margin-top:8px">${p.status==='ok'?'':`<button class="b" data-c="${s.id}">Cobrar ${bs(s.fee)}</button>`}<a class="g" target="_blank" rel="noopener" href="${wa(s,'pg')}">Recordar por WhatsApp</a>${last&&can('del')?`<button class="g" data-u="${s.id}">Deshacer último pago</button>`:''}</div></div>`}).join('');
+    return`<div class="card"><div class="row"><div class="sp"><b>${esc(s.name)}</b><div class="mut">${bs(s.fee)}/mes · cobro día ${s.payDay}${last?' · Último pago: '+s.paid[last]:''}${plNote(s,p)}</div></div><span class="badge ${p.status}">${stLabel(p,s)}</span></div>
+    <div class="row" style="margin-top:8px">${p.status==='ok'?'':`<button class="b" data-c="${s.id}">Cobrar ${bs(s.fee-part(s,tgt(p)))}</button>`}<a class="g" target="_blank" rel="noopener" href="${wa(s,'pg')}">Recordar por WhatsApp</a>${last&&can('del')?`<button class="g" data-u="${s.id}">Deshacer último pago</button>`:''}</div></div>`}).join('');
 }
 function render(){
   if($('vApp').hidden)return;
@@ -423,7 +436,7 @@ $('m').onclick=e=>{
   if(g('n')){const q=g('n').split('|');return openS(null,+q[0],q[1])}
   if(g('d')){if(delArm===g('d')){col().doc(g('d')).delete().catch(fail);delArm=null}else delArm=g('d');return render()}
   if(g('c'))return openC(g('c'));
-  if(g('u')){const s=S.students.find(x=>x.id===g('u')),k=Object.keys(s.paid||{}).sort().pop();if(k)col().doc(s.id).update({['paid.'+k]:firebase.firestore.FieldValue.delete()}).catch(fail)}
+  if(g('u')){const s=S.students.find(x=>x.id===g('u')),k=Object.keys(s.paid||{}).sort().pop();if(k)col().doc(s.id).update({['paid.'+k]:firebase.firestore.FieldValue.delete(),['partial.'+k]:firebase.firestore.FieldValue.delete()}).catch(fail)}
 };
 function openS(id,dy,hr,pre){preId=pre||null;
   editId=id||null;const s=id?S.students.find(x=>x.id===id):null;
@@ -431,7 +444,7 @@ function openS(id,dy,hr,pre){preId=pre||null;
   $('dy').innerHTML=DAYS.map((d,i)=>`<option value="${i}">${d}</option>`).join('');
   $('n').value=s?s.name:'';$('ag').value=s?s.age:'';$('tel').value=s?s.tel:'';$('tu').value=s?s.tutor:'';
   $('lv').value=s?s.level:'Inicial';$('dy').value=s?s.day:0;$('hr').value=s?s.time:'16:00';$('du').value=s?s.dur:S.slot;
-  $('fe').value=s?s.fee:150;$('pd').value=s?s.payDay:5;$('st').value=s?s.start:iso(today());$('nt').value=s?s.notes:'';if(!s&&dy!=null){$('dy').value=dy;$('hr').value=hr}$('dc').innerHTML='<option value="">— Sin asignar —</option>'+teachers().map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('');$('dc').value=s&&s.docenteUid||'';$('ni').value=s&&s.nit||'';$('rz').value=s&&s.rs||'';if(pre){const q=S.pre.find(x=>x.id===pre);if(q){$('n').value=(q.nombre+' '+q.apellido).trim();$('tel').value=q.celular}}updF();
+  $('fe').value=s?s.fee:150;$('pd').value=s?s.payDay:5;$('st').value=s?s.start:iso(today());$('nt').value=s?s.notes:'';if(!s&&dy!=null){$('dy').value=dy;$('hr').value=hr}$('dc').innerHTML='<option value="">— Sin asignar —</option>'+teachers().map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('');$('dc').value=s&&s.docenteUid||'';$('ni').value=s&&s.nit||'';$('rz').value=s&&s.rs||'';$('vp').value=s&&s.vip?'1':'';$('cu2').value=s&&s.camUrl||'';if(pre){const q=S.pre.find(x=>x.id===pre);if(q){$('n').value=(q.nombre+' '+q.apellido).trim();$('tel').value=q.celular}}updF();
   $('oS').classList.add('on');
 }
 $('sNo').onclick=()=>$('oS').classList.remove('on');
@@ -440,7 +453,8 @@ $('sOk').onclick=()=>{
   const n=$('n').value.trim(),tel=$('tel').value.trim(),pd=+$('pd').value,fe=+$('fe').value;
   if(!n||!tel||!(pd>=1&&pd<=28)||$('fe').value===''||!(fe>=0)){$('sE').textContent='Completa nombre, WhatsApp, cuota y un día de cobro entre 1 y 28.';return}
   if(updF()<=0){$('sE').textContent='Ese horario está lleno. Elige otro (mira la pestaña Cupos) o aumenta los cupos en ⚙️ Ajustes.';return}
-  const o={name:n,age:$('ag').value,tel,tutor:$('tu').value.trim(),level:$('lv').value,day:+$('dy').value,time:$('hr').value||'16:00',dur:+$('du').value||45,fee:fe,payDay:pd,start:$('st').value||iso(today()),notes:$('nt').value.trim(),docenteUid:$('dc').value,nit:$('ni').value.trim(),rs:$('rz').value.trim()};
+  const cu2=$('cu2').value.trim();if(cu2&&!/^https:\/\//i.test(cu2)){$('sE').textContent='El enlace de la clase en vivo debe empezar con https://';return}
+  const o={name:n,age:$('ag').value,tel,tutor:$('tu').value.trim(),level:$('lv').value,day:+$('dy').value,time:$('hr').value||'16:00',dur:+$('du').value||45,fee:fe,payDay:pd,start:$('st').value||iso(today()),notes:$('nt').value.trim(),docenteUid:$('dc').value,nit:$('ni').value.trim(),rs:$('rz').value.trim(),vip:!!$('vp').value,camUrl:cu2};
   const ref=editId?col().doc(editId):col().doc();
   ref.set(editId?o:Object.assign({paid:{}},o),{merge:true}).catch(fail);
   if(preId&&!editId)db.collection('preinscripciones').doc(preId).update({estado:'inscrita'}).catch(fail);preId=null;
@@ -450,14 +464,15 @@ const closeG=()=>{$('oG').classList.remove('on');ls.s(SK,'1')};
 $('bG').onclick=()=>$('oG').classList.add('on');$('gOk').onclick=closeG;
 $('bA').onclick=()=>{const b=S.brand||{},c=can('cfg');newLogo=null;
   ['cfgA','usrA','impA'].forEach(i=>$(i).hidden=!c);$('iR').hidden=!c;
-  $('an').value=S.name;$('ca').value=S.cap;$('sl').value=S.slot;$('bc').value=b.color||'#F15A22';$('bd').value=b.dir||'';$('bt').value=b.tel||'';$('be').value=b.email||'';$('bn').value=b.nit||'';$('bf').value=b.fb||'';$('bi').value=b.ig||'';$('bk').value=b.tk||'';$('bp').src=b.logo||'';$('bp').hidden=!b.logo;$('iM').textContent='';
+  $('an').value=S.name;$('cu').value=S.camUrl||'';$('ca').value=S.cap;$('sl').value=S.slot;$('bc').value=b.color||'#F15A22';$('bd').value=b.dir||'';$('bt').value=b.tel||'';$('be').value=b.email||'';$('bn').value=b.nit||'';$('bf').value=b.fb||'';$('bi').value=b.ig||'';$('bk').value=b.tk||'';$('bp').src=b.logo||'';$('bp').hidden=!b.logo;$('iM').textContent='';
   $('hh').innerHTML=DAYS.map((d,i)=>{const h=(S.hours||{})[i]||{};return`<div class="row" style="margin-bottom:4px"><span style="width:90px">${d}</span><input type="time" id="ha${i}" value="${h.a||''}" style="flex:1"><input type="time" id="hb${i}" value="${h.b||''}" style="flex:1"></div>`}).join('');
   renderU();$('oA').classList.add('on')};
 $('aOk').onclick=()=>{if(!can('cfg')){$('oA').classList.remove('on');return}
   const n=$('an').value.trim()||'Armonía Musical',hours={},o=S.brand||{};
   DAYS.forEach((d,i)=>{const a=$('ha'+i).value,b=$('hb'+i).value;if(a&&b&&b>a)hours[i]={a,b}});
   const brand={color:$('bc').value,logo:newLogo||o.logo||'',dir:$('bd').value.trim(),tel:$('bt').value.trim(),email:$('be').value.trim(),nit:$('bn').value.trim(),fb:$('bf').value.trim(),ig:$('bi').value.trim(),tk:$('bk').value.trim()};
-  db.doc('config/academia').set({name:n,cap:Math.max(1,+$('ca').value||1),slot:Math.max(15,+$('sl').value||45),hours,brand}).catch(fail);$('oA').classList.remove('on')};
+  db.doc('config/academia').set({name:n,cap:Math.max(1,+$('ca').value||1),slot:Math.max(15,+$('sl').value||45),hours,brand,camUrl:/^https:\/\//i.test($('cu').value.trim())?$('cu').value.trim():''}).catch(fail);$('oA').classList.remove('on')};
+$('bX').onclick=()=>auth.signOut();
 $('lo').onclick=()=>{$('oA').classList.remove('on');auth.signOut()};
 $('rc').onclick=()=>{ls.r(CK);location.reload()};
 $('th').onclick=()=>{const r=document.documentElement,dark=r.dataset.theme==='dark'||(!r.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);r.dataset.theme=dark?'light':'dark';ls.s(TK,r.dataset.theme)};
@@ -466,10 +481,15 @@ $('iR').onclick=()=>{try{const d=JSON.parse($('ib').value);if(!Array.isArray(d.s
   b.commit().then(()=>$('iM').textContent='Importados '+d.students.length+' alumnos ✔',fail);
   if(d.name)db.doc('config/academia').set({name:d.name},{merge:true})}catch(e){$('iM').textContent='El texto no es una copia válida.'}};
 $('cNo').onclick=()=>$('oC').classList.remove('on');
-$('cOk2').onclick=async()=>{const s=payS,k=payK,amt=+$('cA').value;if(!s||$('cA').value===''||!(amt>=0))return;$('cOk2').disabled=true;
-  try{const cref=db.doc('config/counter'),rref=db.collection('receipts').doc(),date=iso(today());
-    const r={studentId:s.id,studentName:s.name,tutor:s.tutor||'',tel:s.tel||'',nit:s.nit||'',rs:s.rs||'',concept:'Mensualidad de piano — '+MES[+k.slice(5)-1]+' '+k.slice(0,4),month:k,amount:amt,method:$('cM').value,note:$('cN').value.trim(),date,by:(S.me&&S.me.name)||''};
-    r.num=await db.runTransaction(async t=>{const d=await t.get(cref),n=(d.exists?d.data().n:0)+1;t.set(cref,{n});t.set(rref,Object.assign({},r,{num:n}));t.set(col().doc(s.id),{paid:{[k]:date}},{merge:true});return n});
+$('cOk2').onclick=async()=>{const s=payS,k=payK,amt=+$('cA').value;$('cE2').textContent='';if(!s)return;
+  const rem0=s.fee-part(s,k);
+  if($('cA').value===''||!(amt>0)){$('cE2').textContent='Escribe un monto mayor a cero.';return}
+  if(amt>rem0+0.001){$('cE2').textContent='El monto supera el saldo de este mes ('+bs(rem0)+').';return}
+  $('cOk2').disabled=true;
+  try{const cref=db.doc('config/counter'),rref=db.collection('receipts').doc(),sref=col().doc(s.id),date=iso(today());
+    const r=await db.runTransaction(async t=>{const cd=await t.get(cref),sd=await t.get(sref),n=(cd.exists?cd.data().n:0)+1,prev=(((sd.data()||{}).partial||{})[k])||0,tot=prev+amt,full=tot>=s.fee-0.001;
+      const rec={studentId:s.id,studentName:s.name,tutor:s.tutor||'',tel:s.tel||'',nit:s.nit||'',rs:s.rs||'',concept:(full&&!prev?'Mensualidad':'Pago '+(full?'final':'parcial')+' de mensualidad')+' de piano — '+MES[+k.slice(5)-1]+' '+k.slice(0,4),month:k,amount:amt,total:tot,balance:Math.max(0,s.fee-tot),parcial:!full,method:$('cM').value,note:$('cN').value.trim(),date,by:(S.me&&S.me.name)||'',num:n};
+      t.set(cref,{n});t.set(rref,rec);const u={partial:{[k]:tot}};if(full)u.paid={[k]:date};t.set(sref,u,{merge:true});return rec});
     r.id=rref.id;$('oC').classList.remove('on');showR(r)}catch(e){fail(e)}
   $('cOk2').disabled=false};
 $('rPr').onclick=()=>printHTML(rcHTML(curR));$('rCl').onclick=()=>$('oR').classList.remove('on');
