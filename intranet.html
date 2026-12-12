@@ -62,8 +62,8 @@ label{font-size:12.5px;font-weight:600;color:var(--mut);display:block;margin-bot
 footer{text-align:center;color:var(--mut);font-size:12px;padding:14px 16px 90px}
 li{margin-bottom:6px}pre{background:var(--bg);padding:10px;border-radius:8px;overflow:auto;font-size:12px}
 .rt{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}.rt td,.rt th{padding:7px 9px;border:1px solid rgba(128,128,128,.35);text-align:left}.rt th{background:rgba(128,128,128,.12)}
-#vApp>nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:2px;height:62px;padding:2px 2px calc(2px + env(safe-area-inset-bottom,0px));background:#160e09}
-#vApp>nav button{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;padding:6px 0 7px;border:0;border-radius:0 0 7px 7px;background:#f6f5f1;color:#3a4048;font:600 10.5px var(--fb);cursor:pointer;transition:transform .12s,background .12s}
+#vApp>nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:2px;height:62px;padding:2px 2px calc(2px + env(safe-area-inset-bottom,0px));background:#160e09;overflow-x:auto}
+#vApp>nav button{position:relative;flex:1;min-width:62px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;padding:6px 0 7px;border:0;border-radius:0 0 7px 7px;background:#f6f5f1;color:#3a4048;font:600 10.5px var(--fb);cursor:pointer;transition:transform .12s,background .12s}
 #vApp>nav button *{pointer-events:none}
 #vApp>nav button::after{content:"";position:absolute;right:-8px;top:-2px;width:15px;height:58%;background:#160e09;border-radius:0 0 4px 4px;z-index:2}
 #vApp>nav button:nth-child(3)::after,#vApp>nav button:nth-child(7)::after,#vApp>nav button:last-child::after{display:none}
@@ -73,7 +73,7 @@ li{margin-bottom:6px}pre{background:var(--bg);padding:10px;border-radius:8px;ove
 @media(min-width:900px){
 #vApp:not([hidden]){display:grid;grid-template-columns:230px minmax(0,1fr);grid-template-rows:auto auto 1fr auto;min-height:100vh}
 #vApp>header,#er{grid-column:1/-1}
-#vApp>nav{position:static;grid-column:1;grid-row:3/5;flex-direction:column;gap:2px;height:auto;padding:18px 0 18px 14px}
+#vApp>nav{position:static;overflow:visible;grid-column:1;grid-row:3/5;flex-direction:column;gap:2px;height:auto;padding:18px 0 18px 14px}
 #vApp>nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:11px 16px;background:transparent;color:#c9bcae;font:500 14.5px var(--fb);border-radius:10px 0 0 10px;transform:none}
 #vApp>nav button::after{display:none!important}
 #vApp>nav button:hover{color:#fff}
@@ -86,6 +86,8 @@ li{margin-bottom:6px}pre{background:var(--bg);padding:10px;border-radius:8px;ove
 a.hb{text-decoration:none;display:inline-block}
 .bdg{position:absolute;top:3px;right:calc(50% - 26px);background:var(--bad);color:#fff;border-radius:99px;font:700 10px/1 var(--fb);padding:3px 6px;font-style:normal}
 @media(min-width:900px){#vApp>nav button .bdg{position:static;margin-left:auto}}
+.g.sel{background:var(--ok);color:#fff;border-color:var(--ok)}.g.selx{background:var(--bad);color:#fff;border-color:var(--bad)}.g.selw{background:var(--warn);color:#fff;border-color:var(--warn)}
+.ck{display:inline-flex;gap:3px;align-items:center;font-size:12px;margin:0 6px 0 0}.ck input{width:auto}
 </style>
 </head>
 <body>
@@ -120,11 +122,18 @@ service cloud.firestore {
     }
     match /students/{s} {
       allow read: if ok() && (rol() in ['admin', 'secretaria', 'ayudante'] || (rol() == 'docente' && resource.data.docenteUid == request.auth.uid));
-      allow create, update: if ok() && rol() in ['admin', 'secretaria'];
+      allow create: if ok() && rol() in ['admin', 'secretaria'];
+      allow update: if ok() && (rol() in ['admin', 'secretaria'] || (rol() in ['docente', 'ayudante'] && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stats', 'streak', 'lastAtt']) && (rol() == 'ayudante' || resource.data.docenteUid == request.auth.uid)));
       allow delete: if ok() && rol() == 'admin';
     }
     match /receipts/{r} {
       allow read, create: if ok() && rol() in ['admin', 'secretaria'];
+      allow delete: if ok() && rol() == 'admin';
+    }
+    match /attendance/{a} {
+      allow read: if ok() && (rol() in ['admin', 'secretaria', 'ayudante'] || (rol() == 'docente' && resource.data.docenteUid == request.auth.uid));
+      allow create: if ok() && (rol() in ['admin', 'secretaria', 'ayudante'] || (rol() == 'docente' && request.resource.data.docenteUid == request.auth.uid));
+      allow update: if ok() && (rol() in ['admin', 'secretaria', 'ayudante'] || (rol() == 'docente' && resource.data.docenteUid == request.auth.uid && request.resource.data.docenteUid == request.auth.uid));
       allow delete: if ok() && rol() == 'admin';
     }
     match /preinscripciones/{p} {
@@ -173,9 +182,9 @@ service cloud.firestore {
 <div><label>Teléfono / WhatsApp*</label><input id="tel" type="tel"></div>
 <div><label>Padre / tutor</label><input id="tu"></div>
 <div><label>Nivel</label><select id="lv"><option>Inicial</option><option>Básico</option><option>Intermedio</option><option>Avanzado</option></select></div>
-<div><label>Día de clase</label><select id="dy"></select></div>
-<div><label>Hora</label><input id="hr" type="time" value="16:00"></div>
-<div><label>Duración (min)</label><input id="du" type="number" value="45" min="15" step="15"></div>
+<div><label>Grupo de clases</label><select id="dy"></select></div>
+<div><label>Hora</label><input id="hr" type="time" value="14:00"></div>
+<div><label>Duración (min)</label><input id="du" type="number" value="60" min="15" step="15"></div>
 <div><label>Cuota mensual (Bs.)*</label><input id="fe" type="number" min="0" value="150"></div>
 <div><label>Día de cobro (1-28)*</label><input id="pd" type="number" min="1" max="28" value="5"></div>
 <div><label>Fecha de inscripción</label><input id="st" type="date"></div>
@@ -195,6 +204,8 @@ service cloud.firestore {
 <li><b>Alumnos → + Inscribir:</b> registra nombre, WhatsApp, día y hora de clase, cuota y el día del mes en que cobras.</li>
 <li><b>Horario:</b> la semana ordenada por hora. Si dos clases superan los cupos, se marcan en rojo.</li>
 <li><b>Nuevos:</b> aquí llegan las solicitudes del formulario “Reserva tu cupo” del sitio web. Contacta por WhatsApp y pulsa Inscribir para pasarlas a alumnos.</li>
+<li><b>Grupos:</b> cada alumno asiste 3 días por semana según su grupo (Lun-Mié-Vie o Mar-Jue-Sáb) y a una hora fija. Los grupos y el horario se cambian en ⚙️ Ajustes.</li>
+<li><b>Asistencia:</b> cada día marca Presente, Falta o Licencia. Una licencia permite programar una clase de recuperación (ahora o después). Con varias faltas seguidas sale una alerta de posible abandono y puedes marcarlo.</li>
 <li><b>Cupos:</b> muestra qué horarios tienen lugar libre. Antes de inscribir, define en ⚙️ Ajustes cuántos alumnos atiendes a la vez y tu horario de atención.</li>
 <li><b>Pagos:</b> cada alumno muestra su estado (al día, por vencer, vencido). Pulsa <b>Cobrar</b> al recibir el dinero.</li>
 <li><b>Recordar:</b> abre WhatsApp con el mensaje de cobro ya escrito.</li>
@@ -219,6 +230,8 @@ service cloud.firestore {
 <div><label>Facebook</label><input id="bf"></div><div><label>Instagram</label><input id="bi"></div><div><label>TikTok</label><input id="bk"></div></div>
 <img id="bp" alt="" hidden style="height:50px;margin-top:6px;background:#fff">
 <div class="f" style="margin-top:8px"><div><label>Alumnos a la vez (pianos/profesores)</label><input id="ca" type="number" min="1" value="1"></div><div><label>Duración de cada clase (min)</label><input id="sl" type="number" min="15" step="15" value="45"></div></div>
+<label style="margin-top:8px">Grupos de clases (días de asistencia por semana)</label><div id="gg"></div><button class="g" id="gAdd" type="button" style="margin-top:4px">+ Agregar grupo</button>
+<div class="f" style="margin-top:8px"><div><label>Faltas seguidas para alertar abandono</label><input id="al" type="number" min="1" value="3"></div></div>
 <label style="margin-top:8px">Enlace de la cámara en vivo para padres VIP (por defecto)</label><input id="cu" type="url" placeholder="https://meet.google.com/...">
 <label style="margin-top:8px">Horario de atención (deja vacío el día cerrado)</label><div id="hh"></div></div>
 <div class="row" style="margin:8px 0"><button class="g" id="th">Modo claro/oscuro</button><button class="g" id="lo">Cerrar sesión</button></div>
@@ -235,12 +248,21 @@ service cloud.firestore {
 <p class="mut" id="cH"></p><p class="mut over" id="cE2"></p>
 <div class="row" style="margin-top:10px"><button class="b" id="cOk2">Cobrar y generar recibo</button><button class="g" id="cNo">Cancelar</button></div></div></div>
 <div class="ov" id="oR"><div class="md"><div id="rB" style="background:#fff;border-radius:8px"></div><div class="row" style="margin-top:10px"><button class="b" id="rPr">Imprimir</button><a class="g" id="rWa" target="_blank" rel="noopener">Enviar por WhatsApp</a><button class="g" id="rCl">Cerrar</button></div></div></div>
+<div class="ov" id="oL"><div class="md"><h3>Licencia</h3><p class="mut" id="lT"></p>
+<label>Motivo</label><input id="ln" placeholder="Ej. enfermedad, viaje, examen">
+<label style="margin-top:8px">Clase de recuperación</label><select id="lr"><option value="por_programar">Programar después</option><option value="ahora">Programar ahora</option><option value="sin_recup">Sin recuperación</option></select>
+<div class="f" id="lw" hidden style="margin-top:8px"><div><label>Fecha</label><input id="ld" type="date"></div><div><label>Hora</label><input id="lh" type="time" value="14:00"></div></div>
+<p class="mut over" id="lE2"></p><div class="row" style="margin-top:10px"><button class="b" id="lOk2">Guardar licencia</button><button class="g" id="lNo">Cancelar</button></div></div></div>
+<div class="ov" id="oQ"><div class="md"><h3>Programar recuperación</h3><p class="mut" id="qT"></p><div class="f"><div><label>Fecha</label><input id="qd" type="date"></div><div><label>Hora</label><input id="qt" type="time" value="14:00"></div></div>
+<p class="mut" id="qH"></p><p class="mut over" id="qE"></p><div class="row" style="margin-top:10px"><button class="b" id="qOk">Programar</button><button class="g" id="qNo">Cancelar</button></div></div></div>
+<div class="ov" id="oB"><div class="md"><h3>Marcar abandono</h3><p class="mut" id="bq"></p><label>Motivo</label><input id="bm" placeholder="Ej. dejó de asistir, se mudó, motivos económicos">
+<p class="mut">El alumno sale del horario y de los cupos, y deja de generar cobros. Podrás reactivarlo cuando vuelva.</p><div class="row" style="margin-top:10px"><button class="b" id="bOk">Confirmar abandono</button><button class="g" id="bNo">Cancelar</button></div></div></div>
 <div id="pa"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const VER='2.4.0',CK='acadpiano.fbcfg',SK='acadpiano.seen2',TK='acadpiano.theme';
+const VER='3.0.0',CK='acadpiano.fbcfg',SK='acadpiano.seen2',TK='acadpiano.theme';
 const DAYS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const $=i=>document.getElementById(i);
@@ -255,7 +277,7 @@ const endT=(h,d)=>{const t=tm(h)+(+d||45);return String(Math.floor(t/60)%24).pad
 const DEFAULT_CFG={apiKey:"AIzaSyDPQ8rV1dgiF4dzYXrUATaN2vjURz5__k8",authDomain:"academiapiano-d3126.firebaseapp.com",projectId:"academiapiano-d3126",storageBucket:"academiapiano-d3126.firebasestorage.app",messagingSenderId:"364201800280",appId:"1:364201800280:web:ee88dd8d60f1657310d02d"};
 let cfg=null;try{cfg=JSON.parse(ls.g(CK))}catch(e){}
 if(!cfg||!cfg.apiKey)cfg=DEFAULT_CFG;
-let db,auth,S={name:'Armonía Musical',students:[],cap:1,slot:45,hours:{0:{a:'14:00',b:'20:00'},1:{a:'14:00',b:'20:00'},2:{a:'14:00',b:'20:00'},3:{a:'14:00',b:'20:00'},4:{a:'14:00',b:'20:00'},5:{a:'08:00',b:'12:00'}}},tab='r',editId=null,delArm=null,unsub=[];
+let db,auth,S={name:'Armonía Musical',students:[],all:[],aband:[],att:[],rec:[],cap:1,slot:60,absLim:3,groups:[{id:'g1',name:'Grupo 1',days:[0,2,4]},{id:'g2',name:'Grupo 2',days:[1,3,5]}],hours:{0:{a:'14:00',b:'21:00'},1:{a:'14:00',b:'21:00'},2:{a:'14:00',b:'21:00'},3:{a:'14:00',b:'21:00'},4:{a:'14:00',b:'21:00'},5:{a:'14:00',b:'21:00'}}},tab='r',editId=null,delArm=null,unsub=[];
 const DEFB={color:'#F15A22',logo:'',dir:'Av. Cipriano Barace, Galerías de MUSERPOL, Oficina 7',tel:'+591 69657045',email:'',nit:'',fb:'facebook.com/profile.php?id=100086569037118',ig:'',tk:''};
 S.users=[];S.receipts=[];S.pre=[];S.brand=Object.assign({},DEFB);S.role=null;let dataUn=[],preId=null,newLogo=null,payS=null,payK=null,curR=null,REP={title:'',head:[],rows:[]};
 document.querySelectorAll('.vv').forEach(e=>e.textContent=VER);document.querySelector('.vv2').textContent='v'+VER;
@@ -277,7 +299,7 @@ function boot(){
         await ref.set({email:u.email,name:u.email.split('@')[0],role});if(role==='admin')await db.doc('config/admin').set({uid:u.uid})}
       unsub.push(ref.onSnapshot(x=>{S.me=x.data()||{};const r=S.role;S.role=S.me.role;if(r!==S.role)startData();else render()},fail));
     }catch(e){fail(e)}
-    unsub.push(db.doc('config/academia').onSnapshot(d=>{if(d.exists){const c=d.data();if(c.name)S.name=c.name;if(c.cap)S.cap=c.cap;if(c.slot)S.slot=c.slot;if(c.hours)S.hours=c.hours;S.camUrl=c.camUrl||'';S.brand=Object.assign({},DEFB,c.brand||{});applyBrand()}render()},fail));
+    unsub.push(db.doc('config/academia').onSnapshot(d=>{if(d.exists){const c=d.data();if(c.name)S.name=c.name;if(c.cfgv>=2){if(c.cap)S.cap=c.cap;if(c.slot)S.slot=c.slot;if(c.hours)S.hours=c.hours;if(c.groups)S.groups=c.groups;if(c.absLim)S.absLim=c.absLim}S.camUrl=c.camUrl||'';S.brand=Object.assign({},DEFB,c.brand||{});applyBrand()}render()},fail));
     if(!ls.g(SK))$('oG').classList.add('on');
   });
 }
@@ -289,7 +311,7 @@ $('lOk').onclick=()=>{$('lE').textContent='';auth.signInWithEmailAndPassword($('
 $('lp').onkeydown=e=>{if(e.key==='Enter')$('lOk').click()};
 
 function pend(s){
-  const t=today(),cur=mk(t),st=s.start?new Date(s.start+'T00:00'):t,paid=s.paid||{};
+  const t=s.estado==='abandono'&&s.abandonoFecha?new Date(s.abandonoFecha+'T00:00'):today(),cur=mk(t),st=s.start?new Date(s.start+'T00:00'):t,paid=s.paid||{};
   let y=st.getFullYear(),m=st.getMonth();const over=[];let status='ok',diff=null;
   while(y<t.getFullYear()||(y===t.getFullYear()&&m<=t.getMonth())){
     const k=y+'-'+String(m+1).padStart(2,'0'),due=new Date(y,m,s.payDay);
@@ -304,19 +326,20 @@ function wa(s,kind){
   let n=String(s.tel||'').replace(/\D/g,'');if(n.length===8)n='591'+n;
   const who=s.tutor||s.name,p=pend(s);
   const mon=p.over.length?p.over.map(k=>MES[+k.slice(5)-1]).join(', '):MES[today().getMonth()];
-  const msg=kind==='cl'?`Hola ${who}, le recordamos la clase de piano de ${s.name}: ${DAYS[s.day]} a las ${s.time}. ¡Los esperamos! — ${S.name}`
+  const msg=kind==='cl'?`Hola ${who}, le recordamos la clase de piano de ${s.name}: hoy a las ${s.time}. ¡Los esperamos! — ${S.name}`
    :`Hola ${who}, le recordamos el pago de la mensualidad de piano de ${s.name} (${mon}): ${bs(p.over.length?owe(s,p):s.fee-part(s,mk(today())))}. Fecha de cobro: día ${s.payDay}. Gracias. — ${S.name}`;
   return'https://wa.me/'+n+'?text='+encodeURIComponent(msg);
 }
-function conflicts(){const c=new Set();S.students.forEach(a=>{if(freeAt(a.day,a.time,a.dur,a.id)<=0)c.add(a.id)});return c}
+function conflicts(){const c=new Set();S.students.forEach(a=>{if(daysOf(a).some(d=>freeAt(d,a.time,a.dur,a.id)<=0))c.add(a.id)});return c}
 const hm=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
 const hrs=i=>{const h=(S.hours||{})[i];return h&&h.a&&h.b?[tm(h.a),tm(h.b)]:null};
-function freeAt(day,time,dur,ex){const s0=tm(time),e=s0+(+dur||45);const used=S.students.filter(s=>s.day===day&&s.id!==ex&&tm(s.time)<e&&s0<tm(s.time)+(+s.dur||45)).length;return(+S.cap||1)-used}
+function freeAt(day,time,dur,ex){const s0=tm(time),e=s0+(+dur||45);const used=S.students.filter(s=>s.id!==ex&&daysOf(s).includes(day)&&tm(s.time)<e&&s0<tm(s.time)+(+s.dur||45)).length;return(+S.cap||1)-used}
 function slots(i){const r=hrs(i),L=+S.slot||45,out=[];if(!r)return out;for(let t=r[0];t+L<=r[1];t+=L)out.push({t,free:Math.max(0,freeAt(i,hm(t),L,null))});return out}
 const freeTotal=()=>DAYS.reduce((a,d,i)=>a+slots(i).reduce((b,x)=>b+x.free,0),0);
-function updF(){const d=+$('dy').value,du=+$('du').value||45,x=freeAt(d,$('hr').value||'16:00',du,editId),r=hrs(d),t=tm($('hr').value||'16:00');
-  let m=x>0?'✅ Cupos libres en ese horario: '+x:'⛔ Ese horario está lleno';
-  if(!r||t<r[0]||t+du>r[1])m+=' · ⚠️ fuera del horario de atención';
+function updF(){const g=(S.groups||[]).find(x=>x.id===$('dy').value),ds=g?g.days:[],du=+$('du').value||S.slot,tv=$('hr').value||'14:00',t=tm(tv);
+  const x=ds.length?Math.min(...ds.map(d=>freeAt(d,tv,du,editId))):0,bad=ds.filter(d=>{const r=hrs(d);return !r||t<r[0]||t+du>r[1]});
+  let m=x>0?'✅ Cupos libres en ese horario: '+x:'⛔ Ese horario está lleno en algún día del grupo';
+  if(bad.length)m+=' · ⚠️ fuera del horario de atención ('+bad.map(d=>DS[d]).join(', ')+')';
   $('sF').textContent=m;$('sF').className='mut '+(x>0?'ok':'over');return x}
 function rC(){
   const cap=+S.cap||1;let h=`<p class="mut">Cada clase dura ${S.slot} min y se atienden ${cap} alumno${cap>1?'s':''} a la vez (se cambia en ⚙️ Ajustes). Toca un horario libre para inscribir. Para que los cupos cuadren, inscribe en las horas que aparecen aquí.</p>`,any=false;
@@ -324,8 +347,8 @@ function rC(){
     h+=`<h2>${d} <span class="mut">· ${f} cupo${f!==1?'s':''} libre${f!==1?'s':''}</span></h2><div class="row">`+sl.map(x=>x.free&&can('edit')?`<button class="badge ok" style="background:none;cursor:pointer" data-n="${i}|${hm(x.t)}">${hm(x.t)} · ${x.free} libre${x.free>1?'s':''}</button>`:`<span class="badge ${x.free?'ok':'over'}">${hm(x.t)} · ${x.free?x.free+' libres':'lleno'}</span>`).join('')+'</div>'});
   return any?h:'<div class="card empty">Define el horario de atención en ⚙️ Ajustes para ver los cupos.</div>';
 }
-const IC=Object.fromEntries(Object.entries({r:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',a:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 3-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14c2.2.7 3.5 2.6 3.5 6"/>',h:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',c:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',p:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',x:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',i:'<path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/>',s:'<path d="M4 13l2-8h12l2 8M4 13v6h16v-6M4 13h5l1 2h4l1-2h5"/>'}).map(([k,v])=>[k,`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${v}</svg>`]));
-const PERM={admin:['edit','del','pay','rec','rep','cfg','pre'],secretaria:['edit','pay','rec','rep','pre']};
+const IC=Object.fromEntries(Object.entries({r:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',a:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 3-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14c2.2.7 3.5 2.6 3.5 6"/>',h:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',c:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',p:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',x:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',i:'<path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/>',s:'<path d="M4 13l2-8h12l2 8M4 13v6h16v-6M4 13h5l1 2h4l1-2h5"/>',y:'<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 12.5l3 3 5-6"/>'}).map(([k,v])=>[k,`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${v}</svg>`]));
+const PERM={admin:['edit','del','pay','rec','rep','cfg','pre','att'],secretaria:['edit','pay','rec','rep','pre','att'],ayudante:['att'],docente:['att']};
 const can=p=>(PERM[S.role]||[]).includes(p);
 const ROLES=['pendiente','admin','secretaria','ayudante','docente'];
 const teachers=()=>S.users.filter(u=>u.role==='docente'||u.role==='admin');
@@ -337,12 +360,13 @@ function startData(){
   dataUn.forEach(f=>f());dataUn=[];
   if(!S.role||S.role==='pendiente'){render();return}
   const q=S.role==='docente'?col().where('docenteUid','==',S.uid):col();
-  dataUn.push(q.onSnapshot(x=>{S.students=x.docs.map(d=>Object.assign({paid:{}},d.data(),{id:d.id}));render()},fail));
+  dataUn.push(q.onSnapshot(x=>{S.all=x.docs.map(d=>Object.assign({paid:{}},d.data(),{id:d.id}));S.students=S.all.filter(s=>s.estado!=='abandono');S.aband=S.all.filter(s=>s.estado==='abandono');render()},fail));
   dataUn.push(db.collection('users').onSnapshot(x=>{S.users=x.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},fail));
   if(can('rec'))dataUn.push(db.collection('receipts').orderBy('num','desc').limit(50).onSnapshot(x=>{S.receipts=x.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},fail));
   if(can('pre'))dataUn.push(db.collection('preinscripciones').orderBy('fecha','desc').limit(100).onSnapshot(x=>{S.pre=x.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},fail));
+  if(can('att')){subAtt();dataUn.push(()=>attUn());dataUn.push(attQ('recOpen',true).onSnapshot(x=>{S.rec=x.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},fail))}
 }
-function tabsFor(){const t=[['r','Resumen'],['a','Alumnos'],['h','Horario']];if(can('pre'))t.splice(1,0,['s','Nuevos']);if(S.role!=='docente')t.push(['c','Cupos']);if(can('pay'))t.push(['p','Pagos']);if(can('rec'))t.push(['x','Recibos']);if(can('rep'))t.push(['i','Informes']);return t}
+function tabsFor(){const t=[['r','Resumen'],['a','Alumnos'],['h','Horario']];if(can('pre'))t.splice(1,0,['s','Nuevos']);if(can('att'))t.splice(t.findIndex(x=>x[0]==='h')+1,0,['y','Asistencia']);if(S.role!=='docente')t.push(['c','Cupos']);if(can('pay'))t.push(['p','Pagos']);if(can('rec'))t.push(['x','Recibos']);if(can('rep'))t.push(['i','Informes']);return t}
 const hdr=()=>{const b=S.brand||{},l=(a,f)=>a.filter(Boolean).map(esc).join(' · ');return`<div style="display:flex;gap:12px;align-items:center;border-bottom:3px solid ${b.color||'#F15A22'};padding-bottom:8px;margin-bottom:10px">${b.logo?`<img src="${b.logo}" alt="" style="height:60px">`:''}<div><b style="font-size:20px">${esc(S.name)}</b><div style="font-size:12px">${l([b.dir,b.tel&&'Tel/WhatsApp: '+b.tel,b.email,b.nit&&'NIT: '+b.nit])}</div><div style="font-size:12px">${l([b.fb&&'Facebook: '+b.fb,b.ig&&'Instagram: '+b.ig,b.tk&&'TikTok: '+b.tk])}</div></div></div>`};
 const rcHTML=r=>`<div style="font-family:system-ui,sans-serif;color:#111;background:#fff;padding:10px;font-size:14px">${hdr()}<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">RECIBO N° ${rno(r.num)}</h2><div>Fecha: ${esc(r.date)}</div></div><table class="rt"><tr><td><b>Recibí de</b></td><td>${esc(r.studentName)}${r.tutor?' (Tutor: '+esc(r.tutor)+')':''}</td></tr>${r.nit||r.rs?`<tr><td><b>Facturar a</b></td><td>${esc(r.rs||'')} ${r.nit?'NIT/CI: '+esc(r.nit):''}</td></tr>`:''}<tr><td><b>Concepto</b></td><td>${esc(r.concept)}${r.note?' — '+esc(r.note):''}</td></tr><tr><td><b>Forma de pago</b></td><td>${esc(r.method)}</td></tr><tr><td><b>Monto</b></td><td style="font-size:18px"><b>${bs(r.amount)}</b></td></tr>${r.total!=null&&(r.parcial||r.total>r.amount)?`<tr><td><b>Acumulado del mes</b></td><td>${bs(r.total)}</td></tr><tr><td><b>Saldo pendiente</b></td><td>${bs(r.balance)}</td></tr>`:''}</table><p style="margin-top:46px;text-align:center;font-size:12px">__________________________<br>Firma y sello · Atendió: ${esc(r.by)}</p><p style="font-size:11px;color:#555">Recibo interno de pago. No es una factura fiscal.</p></div>`;
 function printHTML(h){$('pa').innerHTML='<div style="font-family:system-ui,sans-serif;color:#111">'+h+'</div>';window.print()}
@@ -353,13 +377,15 @@ function anular(id){if(delArm!==id){delArm=id;return render()}delArm=null;const 
   db.runTransaction(async t=>{const sd=await t.get(sref);t.delete(rref);if(!sd.exists)return;const d=sd.data(),k=r.month,tot=Math.max(0,(((d.partial||{})[k])||0)-r.amount),u={};u['partial.'+k]=tot>0?tot:FV.delete();if(tot<(d.fee||0)-0.001)u['paid.'+k]=FV.delete();t.update(sref,u)}).catch(fail)}
 function renderU(){$('uL').innerHTML=S.users.map(u=>`<div class="row" style="margin-bottom:6px"><div class="sp"><input data-un="${u.id}" value="${esc(u.name)}"><span class="mut">${esc(u.email)}</span></div><select data-ur="${u.id}" ${u.id===S.uid?'disabled':''}>${ROLES.map(r=>`<option ${r===u.role?'selected':''}>${r}</option>`).join('')}</select></div>`).join('')}
 const rX=()=>S.receipts.map(r=>`<div class="card row"><div class="sp"><b>N° ${rno(r.num)}</b> · ${esc(r.studentName)}<div class="mut">${esc(r.date)} · ${esc(r.concept)} · ${esc(r.method)} · ${bs(r.amount)}</div></div><button class="g" data-rp="${r.id}">Ver / imprimir</button>${can('del')?`<button class="g d" data-an="${r.id}">${delArm===r.id?'¿Seguro?':'Anular'}</button>`:''}</div>`).join('')||'<div class="card empty">Aún no hay recibos. Se crean al cobrar en Pagos.</div>';
-const rI=()=>`<div class="card"><div class="f"><div><label>Informe</label><select id="it"><option value="al">Lista de alumnos</option><option value="mo">Alumnos con deuda</option><option value="co">Cobros del mes</option></select></div><div><label>Mes (para cobros)</label><input id="im" type="month" value="${mk(today())}"></div></div><div class="row" style="margin-top:8px"><button class="b" id="gen">Generar</button><button class="g" id="ipr">Imprimir</button><button class="g" id="csv">Descargar CSV</button></div></div><div class="card" id="ro" style="overflow:auto"><span class="mut">Elige un informe y pulsa Generar.</span></div>`;
+const rI=()=>`<div class="card"><div class="f"><div><label>Informe</label><select id="it"><option value="al">Lista de alumnos</option><option value="mo">Alumnos con deuda</option><option value="co">Cobros del mes</option><option value="as">Asistencia acumulada</option><option value="ab">Abandonos</option></select></div><div><label>Mes (para cobros)</label><input id="im" type="month" value="${mk(today())}"></div></div><div class="row" style="margin-top:8px"><button class="b" id="gen">Generar</button><button class="g" id="ipr">Imprimir</button><button class="g" id="csv">Descargar CSV</button></div></div><div class="card" id="ro" style="overflow:auto"><span class="mut">Elige un informe y pulsa Generar.</span></div>`;
 const tbl=()=>REP.head.length?`<table class="rt"><tr>${REP.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${REP.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`:'';
 async function gen(){
   const t=$('it').value,m=$('im').value||mk(today());let title,head,rows;
   const ss=[...S.students].sort((a,b)=>a.name.localeCompare(b.name));
-  if(t==='al'){title='Lista de alumnos';head=['Alumno','Edad','Nivel','Docente','Clase','Cuota','Teléfono','Estado'];rows=ss.map(s=>[s.name,s.age||'',s.level,dName(s.docenteUid),DAYS[s.day]+' '+s.time,bs(s.fee),s.tel,stLabel(pend(s),s)])}
+  if(t==='al'){title='Lista de alumnos';head=['Alumno','Edad','Nivel','Docente','Clase','Cuota','Teléfono','Estado'];rows=ss.map(s=>[s.name,s.age||'',s.level,dName(s.docenteUid),dlabel(s)+' '+s.time,bs(s.fee),s.tel,stLabel(pend(s),s)])}
   else if(t==='mo'){title='Alumnos con deuda';head=['Alumno','Tutor','Teléfono','Meses vencidos','Deuda'];rows=ss.map(s=>({s,p:pend(s)})).filter(x=>x.p.over.length).map(({s,p})=>[s.name,s.tutor||'',s.tel,p.over.map(k=>MES[+k.slice(5)-1]).join(', '),bs(owe(s,p))]);rows.push(['TOTAL','','','',bs(ss.reduce((a,s)=>a+owe(s,pend(s)),0))])}
+  else if(t==='as'){title='Asistencia acumulada';head=['Alumno','Grupo','Asistió','Faltas','Licencias','% asistencia','Faltas seguidas'];rows=ss.map(s=>{const c=s.stats||{},a=c.asistio||0,f=c.falta||0,l=c.licencia||0,tt=a+f+l;return[s.name,grp(s)?grp(s).name:'',a,f,l,tt?Math.round(a/tt*100)+'%':'—',s.streak||0]})}
+  else if(t==='ab'){title='Alumnos que abandonaron';head=['Alumno','Tutor','Teléfono','Fecha','Motivo','Deuda'];rows=S.aband.map(s=>[s.name,s.tutor||'',s.tel,s.abandonoFecha||'',s.abandonoMotivo||'',bs(owe(s,pend(s)))])}
   else{title='Cobros de '+MES[+m.slice(5)-1]+' '+m.slice(0,4);head=['N°','Fecha','Alumno','Concepto','Forma','Monto'];
     try{const q=await db.collection('receipts').where('date','>=',m+'-01').where('date','<=',m+'-31').get(),rs=q.docs.map(d=>d.data()).sort((a,b)=>a.num-b.num);
       rows=rs.map(r=>[rno(r.num),r.date,r.studentName,r.concept,r.method,bs(r.amount)]);
@@ -376,12 +402,50 @@ const owe=(s,p)=>p.over.reduce((a,k)=>a+Math.max(0,s.fee-part(s,k)),0);
 const tgt=p=>p.over[0]||mk(today());
 const plNote=(s,p)=>{const k=tgt(p),a=part(s,k);return a>0&&!(s.paid||{})[k]?' · abonó '+bs(a)+' de '+MES[+k.slice(5)-1]:''};
 const camOf=s=>s.camUrl||S.camUrl||'';
-const liveBtns=s=>s.vip&&camOf(s)?`<a class="g" target="_blank" rel="noopener" href="${esc(camOf(s))}">📹 Abrir clase</a>`+(can('edit')?`<a class="g" target="_blank" rel="noopener" href="https://wa.me/${pnum(s.tel)}?text=${encodeURIComponent('Hola '+(s.tutor||s.name)+', como familia VIP de '+S.name+' puede ver la clase de '+s.name+' en vivo ('+DAYS[s.day]+' '+s.time+') en este enlace: '+camOf(s))}">Enviar enlace a padres</a>`:''):'';
+const liveBtns=s=>s.vip&&camOf(s)?`<a class="g" target="_blank" rel="noopener" href="${esc(camOf(s))}">📹 Abrir clase</a>`+(can('edit')?`<a class="g" target="_blank" rel="noopener" href="https://wa.me/${pnum(s.tel)}?text=${encodeURIComponent('Hola '+(s.tutor||s.name)+', como familia VIP de '+S.name+' puede ver la clase de '+s.name+' en vivo ('+dlabel(s)+' '+s.time+') en este enlace: '+camOf(s))}">Enviar enlace a padres</a>`:''):'';
+const DS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+const grp=s=>(S.groups||[]).find(g=>g.id===s.group);
+const daysOf=s=>{const g=grp(s);return g?g.days:(s.day!=null?[+s.day]:[])};
+const dlabel=s=>{const g=grp(s);return(g?g.name+' · ':'')+daysOf(s).map(i=>DS[i]).join('-')};
+const groupOfDay=d=>{const g=(S.groups||[]).find(x=>x.days.includes(d));return g?g.id:((S.groups||[])[0]||{}).id};
+const recFree=(date,time)=>{const dw=(new Date(date+'T00:00').getDay()+6)%7,s0=tm(time),L=+S.slot||60,e=s0+L;const reg=S.students.filter(s=>daysOf(s).includes(dw)&&tm(s.time)<e&&s0<tm(s.time)+(+s.dur||L)).length,rc=S.rec.filter(r=>r.recState==='programada'&&r.recDate===date&&tm(r.recTime)<e&&s0<tm(r.recTime)+L).length;return(+S.cap||1)-reg-rc};
+let attDate=iso(today()),attUn=()=>{},recA=null,licS=null,abS=null,gDraft=[];
+const attQ=(f,v)=>{let q=db.collection('attendance').where(f,'==',v);if(S.role==='docente')q=q.where('docenteUid','==',S.uid);return q};
+function subAtt(){attUn();attUn=attQ('date',attDate).onSnapshot(x=>{S.att=x.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},fail)}
+async function markAtt(s,date,status,o){o=o||{};const FV=firebase.firestore.FieldValue,aref=db.collection('attendance').doc(s.id+'_'+date),sref=col().doc(s.id);
+  try{await db.runTransaction(async t=>{const a=await t.get(aref),sd=await t.get(sref),prev=a.exists?a.data().status:null,streak=(sd.data()||{}).streak||0;
+    const rs=status==='licencia'?(o.recState||'por_programar'):'';
+    t.set(aref,{studentId:s.id,studentName:s.name,docenteUid:s.docenteUid||'',date,status,note:o.note||'',recState:rs,recOpen:rs==='por_programar'||rs==='programada',recDate:o.recDate||'',recTime:o.recTime||'',by:(S.me&&S.me.name)||'',ts:FV.serverTimestamp()});
+    if(prev===status)return;
+    const u={lastAtt:date};if(prev)u['stats.'+prev]=FV.increment(-1);u['stats.'+status]=FV.increment(1);
+    u.streak=status==='falta'?streak+1:status==='asistio'?0:(prev==='falta'?Math.max(0,streak-1):streak);
+    t.update(sref,u)})}catch(e){fail(e)}}
+function openL(id){const st=S.students.find(x=>x.id===id);if(!st)return;licS=st;$('lT').textContent=st.name+' — '+attDate;$('ln').value='';$('lr').value='por_programar';$('lr').querySelector('[value=ahora]').hidden=!can('edit');$('lw').hidden=true;$('ld').value=attDate;$('lE2').textContent='';$('oL').classList.add('on')}
+function openQ(id){const a=S.rec.find(x=>x.id===id);if(!a)return;recA=a;$('qT').textContent=a.studentName+' — licencia del '+a.date;$('qd').value=a.recDate||iso(today());$('qt').value=a.recTime||'14:00';$('qE').textContent='';updQ();$('oQ').classList.add('on')}
+function updQ(){const d=$('qd').value,t=$('qt').value;if(!d||!t)return 0;const f=recFree(d,t),r=hrs((new Date(d+'T00:00').getDay()+6)%7);let m=f>0?'✅ Cupos libres: '+f:'⛔ Horario lleno';if(!r||tm(t)<r[0]||tm(t)+(+S.slot||60)>r[1])m+=' · ⚠️ fuera del horario de atención';$('qH').textContent=m;$('qH').className='mut '+(f>0?'ok':'over');return f}
+function openB(id){const st=S.students.find(x=>x.id===id);if(!st)return;abS=st;$('bq').textContent=st.name;$('bm').value='';$('oB').classList.add('on')}
+function renderG(){$('gg').innerHTML=gDraft.map((g,i)=>`<div class="row" data-g="${i}" style="margin-bottom:6px"><input class="gn" value="${esc(g.name)}" style="width:120px">${DS.map((n,d)=>`<label class="ck"><input type="checkbox" class="gd" value="${d}" ${g.days.includes(d)?'checked':''}>${n}</label>`).join('')}<button type="button" class="g d" data-gx="${i}">✕</button></div>`).join('')}
+function readG(){return[...document.querySelectorAll('#gg [data-g]')].map((r,i)=>({id:(gDraft[i]&&gDraft[i].id)||('g'+Date.now().toString(36)+i),name:r.querySelector('.gn').value.trim()||('Grupo '+(i+1)),days:[...r.querySelectorAll('.gd:checked')].map(x=>+x.value)})).filter(g=>g.days.length)}
+function rY(){
+  const d=new Date(attDate+'T00:00'),dow=(d.getDay()+6)%7,lim=S.absLim||3,ed=can('edit');
+  let h=`<div class="row" style="margin-bottom:10px"><button class="g" data-ad="-1">←</button><input type="date" id="ad" value="${attDate}" style="width:auto"><button class="g" data-ad="1">→</button><button class="g" data-ad="0">Hoy</button><b>${DAYS[dow]}</b></div>`;
+  const al=S.students.filter(s=>(s.streak||0)>=lim);
+  if(al.length)h+='<h2>⚠️ Posible abandono</h2>'+al.map(s=>`<div class="card row"><div class="sp"><b>${esc(s.name)}</b><div class="mut">${s.streak} faltas seguidas · 📞 ${esc(s.tel)}</div></div><a class="g" target="_blank" rel="noopener" href="https://wa.me/${pnum(s.tel)}?text=${encodeURIComponent('Hola '+(s.tutor||s.name)+', notamos que '+s.name+' no ha asistido a sus últimas clases en '+S.name+'. ¿Todo bien? Estamos para ayudarle.')}">Contactar</a>${ed?`<button class="g d" data-ab="${s.id}">Marcar abandono</button>`:''}</div>`).join('');
+  const reg=S.students.filter(s=>daysOf(s).includes(dow)&&(!s.start||s.start<=attDate)).sort((a,b)=>tm(a.time)-tm(b.time));
+  const A=s=>S.att.find(a=>a.id===s.id+'_'+attDate),cnt=k=>reg.filter(s=>(A(s)||{}).status===k).length;
+  h+=`<h2>Clases del día${hrs(dow)?' · '+reg.length+' alumnos':' · cerrado'}</h2>`;
+  if(reg.length)h+=`<p class="mut">✓ ${cnt('asistio')} presentes · ✗ ${cnt('falta')} faltas · 📝 ${cnt('licencia')} licencias</p>`;
+  h+=reg.map(s=>{const a=A(s),st=a&&a.status,rs={programada:'programada '+(a&&a.recDate)+' '+(a&&a.recTime),sin_recup:'sin recuperación',cumplida:'recuperada',no_asistio:'no asistió a la recuperación',por_programar:'recuperación por programar'};return`<div class="card row"><b style="min-width:52px">${s.time}</b><div class="sp">${esc(s.name)}<div class="mut">${esc(grp(s)?grp(s).name:'')}${a&&a.note?' · '+esc(a.note):''}${st==='licencia'?' · '+rs[a.recState]:''}</div></div><button class="g ${st==='asistio'?'sel':''}" data-at="${s.id}|asistio">✓ Presente</button><button class="g ${st==='falta'?'selx':''}" data-at="${s.id}|falta">✗ Falta</button><button class="g ${st==='licencia'?'selw':''}" data-at="${s.id}|licencia">📝 Licencia</button></div>`}).join('')||`<div class="card empty">${hrs(dow)?'No hay alumnos programados este día.':'Día cerrado.'}</div>`;
+  const rc=S.rec.filter(r=>r.recState==='programada'&&r.recDate===attDate).sort((a,b)=>tm(a.recTime)-tm(b.recTime));
+  if(rc.length)h+='<h2>Recuperaciones de este día</h2>'+rc.map(r=>`<div class="card row"><b style="min-width:52px">${esc(r.recTime)}</b><div class="sp">${esc(r.studentName)}<div class="mut">Recuperación de la licencia del ${esc(r.date)}</div></div><button class="g sel" data-rr="${r.id}|cumplida">✓ Asistió</button><button class="g selx" data-rr="${r.id}|no_asistio">✗ No asistió</button></div>`).join('');
+  const pd=S.rec.filter(r=>r.recState==='por_programar'||(r.recState==='programada'&&r.recDate!==attDate)).sort((a,b)=>(a.recDate||a.date).localeCompare(b.recDate||b.date));
+  if(pd.length)h+='<h2>Recuperaciones pendientes</h2>'+pd.map(r=>`<div class="card row"><div class="sp"><b>${esc(r.studentName)}</b><div class="mut">Licencia del ${esc(r.date)}${r.note?' · '+esc(r.note):''} · ${r.recState==='programada'?'programada: '+esc(r.recDate)+' '+esc(r.recTime):'por programar'}</div></div>${ed?`<button class="b" data-pg="${r.id}">${r.recState==='programada'?'Reprogramar':'Programar'}</button>`:''}</div>`).join('');
+  return h}
 function rR(){
   const t=today(),dow=(t.getDay()+6)%7,cur=mk(t);
   const P=can('pay'),st=S.students.map(s=>({s,p:pend(s)})),over=st.filter(x=>x.p.status==='over'),soon=st.filter(x=>x.p.status==='soon');
   const debt=over.reduce((a,x)=>a+owe(x.s,x.p),0),inc=S.students.reduce((a,s)=>a+(part(s,cur)||((s.paid||{})[cur]?+s.fee:0)),0);
-  const hoy=S.students.filter(s=>s.day===dow).sort((a,b)=>tm(a.time)-tm(b.time));
+  const hoy=S.students.filter(s=>daysOf(s).includes(dow)).sort((a,b)=>tm(a.time)-tm(b.time));
   let h=`<div class="grid"><div class="card kpi"><b>${S.students.length}</b><span>Alumnos activos</span></div>${P?`<div class="card kpi"><b>${bs(inc)}</b><span>Cobrado en ${MES[t.getMonth()]}</span></div><div class="card kpi"><b class="over">${bs(debt)}</b><span>Por cobrar (vencido)</span></div>`:''}<div class="card kpi"><b>${hoy.length}</b><span>Clases hoy</span></div>${S.role!=='docente'?`<div class="card kpi"><b>${freeTotal()}</b><span>Cupos libres por semana</span></div>`:''}</div>${P?'<h2>🔔 Recordatorios de cobro</h2>':''}`;
   const rem=[...over,...soon];
   h+=!P?'':rem.length?rem.map(x=>`<div class="card row"><div class="sp"><b>${esc(x.s.name)}</b><div class="mut">${bs(x.s.fee)} · cobro día ${x.s.payDay}</div></div><span class="badge ${x.p.status}">${stLabel(x.p,x.s)}</span><a class="b" target="_blank" rel="noopener" href="${wa(x.s,'pg')}">Recordar</a></div>`).join(''):'<div class="card empty">Sin cobros pendientes por ahora 🎉</div>';
@@ -390,15 +454,15 @@ function rR(){
 }
 function rA(){
   let h=can('edit')?'<div class="row" style="margin-bottom:10px"><button class="b" id="add">+ Inscribir alumno</button></div>':'';
-  if(!S.students.length)return h+'<div class="card empty">Aún no hay alumnos. Pulsa “Inscribir alumno”.</div>';
-  return h+[...S.students].sort((a,b)=>a.name.localeCompare(b.name)).map(s=>`<div class="card"><div class="row"><div class="sp"><b>${esc(s.name)}</b> <span class="mut">${s.age?s.age+' años · ':''}${esc(s.level)}</span>${s.vip?' <span class="badge ok">⭐ VIP</span>':''}
-  <div class="mut">${DAYS[s.day]} ${s.time}–${endT(s.time,s.dur)} · ${bs(s.fee)}/mes · cobro día ${s.payDay}</div>
+  if(!S.all.length)return h+'<div class="card empty">Aún no hay alumnos. Pulsa “Inscribir alumno”.</div>';
+  return h+[...S.all].sort((a,b)=>a.name.localeCompare(b.name)).map(s=>`<div class="card"><div class="row"><div class="sp"><b>${esc(s.name)}</b> <span class="mut">${s.age?s.age+' años · ':''}${esc(s.level)}</span>${s.vip?' <span class="badge ok">⭐ VIP</span>':''}${s.estado==='abandono'?' <span class="badge over">Abandono</span>':''}
+  <div class="mut">${dlabel(s)} ${s.time}–${endT(s.time,s.dur)} · ${bs(s.fee)}/mes · cobro día ${s.payDay}</div>${s.estado==='abandono'?`<div class="mut over">Abandono ${esc(s.abandonoFecha||'')}${s.abandonoMotivo?' · '+esc(s.abandonoMotivo):''}</div>`:''}
   <div class="mut">👨‍🏫 ${esc(dName(s.docenteUid))} · 📞 ${esc(s.tel)}${s.tutor?' · Tutor: '+esc(s.tutor):''}${s.start?' · Desde '+s.start:''}</div>${s.notes?'<div class="mut">📝 '+esc(s.notes)+'</div>':''}</div>
-  ${liveBtns(s)}${can('edit')?`<button class="g" data-e="${s.id}">Editar</button>`:''}${can('del')?`<button class="g d" data-d="${s.id}">${delArm===s.id?'¿Seguro?':'Eliminar'}</button>`:''}</div></div>`).join('');
+  ${s.estado==='abandono'&&can('edit')?`<button class="g" data-ra="${s.id}">Reactivar</button>`:''}${liveBtns(s)}${can('edit')?`<button class="g" data-e="${s.id}">Editar</button>`:''}${can('del')?`<button class="g d" data-d="${s.id}">${delArm===s.id?'¿Seguro?':'Eliminar'}</button>`:''}</div></div>`).join('');
 }
 function rH(){
   const c=conflicts();let h=c.size?'<div class="card over">⚠️ Hay clases que se cruzan en el mismo horario (marcadas en rojo).</div>':'';
-  DAYS.forEach((d,i)=>{const l=S.students.filter(s=>s.day===i).sort((a,b)=>tm(a.time)-tm(b.time));if(!l.length)return;
+  DAYS.forEach((d,i)=>{const l=S.students.filter(s=>daysOf(s).includes(i)).sort((a,b)=>tm(a.time)-tm(b.time));if(!l.length)return;
     h+=`<h2>${d}</h2>`+l.map(s=>`<div class="cl ${c.has(s.id)?'x':''}"><b>${s.time}–${endT(s.time,s.dur)}</b><div>${esc(s.name)}<div class="mut">${esc(s.level)}</div></div></div>`).join('')});
   return h||'<div class="card empty">El horario aparecerá cuando inscribas alumnos.</div>';
 }
@@ -418,7 +482,7 @@ function render(){
   $('nav').innerHTML=T.map(x=>`<button data-t="${x[0]}" class="${x[0]===tab?'on':''}">${IC[x[0]]}<span>${x[1]}</span>${x[0]==='s'&&NP()?`<i class="bdg">${NP()}</i>`:''}</button>`).join('');
   $('ttl').textContent=S.name;document.title='Intranet | '+S.name;
   if(tab==='i'&&$('it'))return;
-  $('m').innerHTML={r:rR,s:rS,a:rA,h:rH,c:rC,p:rP,x:rX,i:rI}[tab]();
+  $('m').innerHTML={r:rR,s:rS,a:rA,h:rH,y:rY,c:rC,p:rP,x:rX,i:rI}[tab]();
 }
 $('nav').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;delArm=null;render()}};
 $('m').onclick=e=>{
@@ -427,6 +491,12 @@ $('m').onclick=e=>{
   if(g('e'))return openS(g('e'));
   if(g('rp'))return showR(S.receipts.find(r=>r.id===g('rp')));
   if(g('an'))return anular(g('an'));
+  if(g('at')){const q=g('at').split('|'),st=S.students.find(x=>x.id===q[0]);if(!st)return;if(q[1]==='licencia')return openL(st.id);const a=S.att.find(x=>x.id===st.id+'_'+attDate);if(a&&a.status===q[1])return;return markAtt(st,attDate,q[1])}
+  if(g('ad')!==undefined){const v=+g('ad');if(v===0)attDate=iso(today());else{const d=new Date(attDate+'T00:00');d.setDate(d.getDate()+v);attDate=iso(d)}subAtt();return render()}
+  if(g('ab'))return openB(g('ab'));
+  if(g('ra'))return col().doc(g('ra')).update({estado:'activo',streak:0,abandonoFecha:firebase.firestore.FieldValue.delete(),abandonoMotivo:firebase.firestore.FieldValue.delete()}).catch(fail);
+  if(g('rr')){const q=g('rr').split('|');return db.collection('attendance').doc(q[0]).update({recState:q[1],recOpen:false}).catch(fail)}
+  if(g('pg'))return openQ(g('pg'));
   if(g('pi'))return openS(null,undefined,undefined,g('pi'));
   if(g('pc'))return db.collection('preinscripciones').doc(g('pc')).update({estado:'contactada'}).catch(fail);
   if(g('pd')){if(delArm===g('pd')){delArm=null;db.collection('preinscripciones').doc(g('pd')).delete().catch(fail)}else{delArm=g('pd');render()}return}
@@ -439,12 +509,12 @@ $('m').onclick=e=>{
   if(g('u')){const s=S.students.find(x=>x.id===g('u')),k=Object.keys(s.paid||{}).sort().pop();if(k)col().doc(s.id).update({['paid.'+k]:firebase.firestore.FieldValue.delete(),['partial.'+k]:firebase.firestore.FieldValue.delete()}).catch(fail)}
 };
 function openS(id,dy,hr,pre){preId=pre||null;
-  editId=id||null;const s=id?S.students.find(x=>x.id===id):null;
+  editId=id||null;const s=id?S.all.find(x=>x.id===id):null;
   $('sT').textContent=s?'Editar alumno':'Inscribir alumno';$('sE').textContent='';
-  $('dy').innerHTML=DAYS.map((d,i)=>`<option value="${i}">${d}</option>`).join('');
+  $('dy').innerHTML=(S.groups||[]).map(g=>`<option value="${g.id}">${esc(g.name)} · ${g.days.map(i=>DS[i]).join('-')}</option>`).join('');
   $('n').value=s?s.name:'';$('ag').value=s?s.age:'';$('tel').value=s?s.tel:'';$('tu').value=s?s.tutor:'';
-  $('lv').value=s?s.level:'Inicial';$('dy').value=s?s.day:0;$('hr').value=s?s.time:'16:00';$('du').value=s?s.dur:S.slot;
-  $('fe').value=s?s.fee:150;$('pd').value=s?s.payDay:5;$('st').value=s?s.start:iso(today());$('nt').value=s?s.notes:'';if(!s&&dy!=null){$('dy').value=dy;$('hr').value=hr}$('dc').innerHTML='<option value="">— Sin asignar —</option>'+teachers().map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('');$('dc').value=s&&s.docenteUid||'';$('ni').value=s&&s.nit||'';$('rz').value=s&&s.rs||'';$('vp').value=s&&s.vip?'1':'';$('cu2').value=s&&s.camUrl||'';if(pre){const q=S.pre.find(x=>x.id===pre);if(q){$('n').value=(q.nombre+' '+q.apellido).trim();$('tel').value=q.celular}}updF();
+  $('lv').value=s?s.level:'Inicial';$('dy').value=s?(s.group||groupOfDay(s.day)):groupOfDay(0);$('hr').value=s?s.time:'14:00';$('du').value=s?s.dur:S.slot;
+  $('fe').value=s?s.fee:150;$('pd').value=s?s.payDay:5;$('st').value=s?s.start:iso(today());$('nt').value=s?s.notes:'';if(!s&&dy!=null){$('dy').value=groupOfDay(dy);$('hr').value=hr}$('dc').innerHTML='<option value="">— Sin asignar —</option>'+teachers().map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('');$('dc').value=s&&s.docenteUid||'';$('ni').value=s&&s.nit||'';$('rz').value=s&&s.rs||'';$('vp').value=s&&s.vip?'1':'';$('cu2').value=s&&s.camUrl||'';if(pre){const q=S.pre.find(x=>x.id===pre);if(q){$('n').value=(q.nombre+' '+q.apellido).trim();$('tel').value=q.celular}}updF();
   $('oS').classList.add('on');
 }
 $('sNo').onclick=()=>$('oS').classList.remove('on');
@@ -454,7 +524,7 @@ $('sOk').onclick=()=>{
   if(!n||!tel||!(pd>=1&&pd<=28)||$('fe').value===''||!(fe>=0)){$('sE').textContent='Completa nombre, WhatsApp, cuota y un día de cobro entre 1 y 28.';return}
   if(updF()<=0){$('sE').textContent='Ese horario está lleno. Elige otro (mira la pestaña Cupos) o aumenta los cupos en ⚙️ Ajustes.';return}
   const cu2=$('cu2').value.trim();if(cu2&&!/^https:\/\//i.test(cu2)){$('sE').textContent='El enlace de la clase en vivo debe empezar con https://';return}
-  const o={name:n,age:$('ag').value,tel,tutor:$('tu').value.trim(),level:$('lv').value,day:+$('dy').value,time:$('hr').value||'16:00',dur:+$('du').value||45,fee:fe,payDay:pd,start:$('st').value||iso(today()),notes:$('nt').value.trim(),docenteUid:$('dc').value,nit:$('ni').value.trim(),rs:$('rz').value.trim(),vip:!!$('vp').value,camUrl:cu2};
+  const o={name:n,age:$('ag').value,tel,tutor:$('tu').value.trim(),level:$('lv').value,group:$('dy').value,day:(((S.groups||[]).find(g=>g.id===$('dy').value)||{days:[0]}).days[0]),time:$('hr').value||'14:00',dur:+$('du').value||S.slot,fee:fe,payDay:pd,start:$('st').value||iso(today()),notes:$('nt').value.trim(),docenteUid:$('dc').value,nit:$('ni').value.trim(),rs:$('rz').value.trim(),vip:!!$('vp').value,camUrl:cu2};
   const ref=editId?col().doc(editId):col().doc();
   ref.set(editId?o:Object.assign({paid:{}},o),{merge:true}).catch(fail);
   if(preId&&!editId)db.collection('preinscripciones').doc(preId).update({estado:'inscrita'}).catch(fail);preId=null;
@@ -464,14 +534,14 @@ const closeG=()=>{$('oG').classList.remove('on');ls.s(SK,'1')};
 $('bG').onclick=()=>$('oG').classList.add('on');$('gOk').onclick=closeG;
 $('bA').onclick=()=>{const b=S.brand||{},c=can('cfg');newLogo=null;
   ['cfgA','usrA','impA'].forEach(i=>$(i).hidden=!c);$('iR').hidden=!c;
-  $('an').value=S.name;$('cu').value=S.camUrl||'';$('ca').value=S.cap;$('sl').value=S.slot;$('bc').value=b.color||'#F15A22';$('bd').value=b.dir||'';$('bt').value=b.tel||'';$('be').value=b.email||'';$('bn').value=b.nit||'';$('bf').value=b.fb||'';$('bi').value=b.ig||'';$('bk').value=b.tk||'';$('bp').src=b.logo||'';$('bp').hidden=!b.logo;$('iM').textContent='';
+  $('an').value=S.name;$('cu').value=S.camUrl||'';gDraft=JSON.parse(JSON.stringify(S.groups||[]));renderG();$('al').value=S.absLim||3;$('ca').value=S.cap;$('sl').value=S.slot;$('bc').value=b.color||'#F15A22';$('bd').value=b.dir||'';$('bt').value=b.tel||'';$('be').value=b.email||'';$('bn').value=b.nit||'';$('bf').value=b.fb||'';$('bi').value=b.ig||'';$('bk').value=b.tk||'';$('bp').src=b.logo||'';$('bp').hidden=!b.logo;$('iM').textContent='';
   $('hh').innerHTML=DAYS.map((d,i)=>{const h=(S.hours||{})[i]||{};return`<div class="row" style="margin-bottom:4px"><span style="width:90px">${d}</span><input type="time" id="ha${i}" value="${h.a||''}" style="flex:1"><input type="time" id="hb${i}" value="${h.b||''}" style="flex:1"></div>`}).join('');
   renderU();$('oA').classList.add('on')};
 $('aOk').onclick=()=>{if(!can('cfg')){$('oA').classList.remove('on');return}
   const n=$('an').value.trim()||'Armonía Musical',hours={},o=S.brand||{};
   DAYS.forEach((d,i)=>{const a=$('ha'+i).value,b=$('hb'+i).value;if(a&&b&&b>a)hours[i]={a,b}});
   const brand={color:$('bc').value,logo:newLogo||o.logo||'',dir:$('bd').value.trim(),tel:$('bt').value.trim(),email:$('be').value.trim(),nit:$('bn').value.trim(),fb:$('bf').value.trim(),ig:$('bi').value.trim(),tk:$('bk').value.trim()};
-  db.doc('config/academia').set({name:n,cap:Math.max(1,+$('ca').value||1),slot:Math.max(15,+$('sl').value||45),hours,brand,camUrl:/^https:\/\//i.test($('cu').value.trim())?$('cu').value.trim():''}).catch(fail);$('oA').classList.remove('on')};
+  db.doc('config/academia').set({name:n,cap:Math.max(1,+$('ca').value||1),slot:Math.max(15,+$('sl').value||60),cfgv:2,groups:readG().length?readG():S.groups,absLim:Math.max(1,+$('al').value||3),hours,brand,camUrl:/^https:\/\//i.test($('cu').value.trim())?$('cu').value.trim():''}).catch(fail);$('oA').classList.remove('on')};
 $('bX').onclick=()=>auth.signOut();
 $('lo').onclick=()=>{$('oA').classList.remove('on');auth.signOut()};
 $('rc').onclick=()=>{ls.r(CK);location.reload()};
@@ -495,6 +565,20 @@ $('cOk2').onclick=async()=>{const s=payS,k=payK,amt=+$('cA').value;$('cE2').text
 $('rPr').onclick=()=>printHTML(rcHTML(curR));$('rCl').onclick=()=>$('oR').classList.remove('on');
 $('bl').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,320/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);newLogo=c.toDataURL('image/png');$('bp').src=newLogo;$('bp').hidden=false};im.src=rd.result};rd.readAsDataURL(f)};
 $('uL').onchange=e=>{const t=e.target;if(t.dataset.ur)db.doc('users/'+t.dataset.ur).update({role:t.value}).catch(fail);if(t.dataset.un)db.doc('users/'+t.dataset.un).update({name:t.value.trim()||'Sin nombre'}).catch(fail)};
+$('m').onchange=e=>{if(e.target.id==='ad'&&e.target.value){attDate=e.target.value;subAtt();render()}};
+$('lr').onchange=()=>{$('lw').hidden=$('lr').value!=='ahora'};
+$('lNo').onclick=()=>$('oL').classList.remove('on');
+$('lOk2').onclick=()=>{const st=licS;if(!st)return;let rs=$('lr').value,rd='',rt='';
+  if(rs==='ahora'){rd=$('ld').value;rt=$('lh').value;if(!rd||!rt){$('lE2').textContent='Elige fecha y hora de la recuperación.';return}if(recFree(rd,rt)<=0){$('lE2').textContent='Ese horario de recuperación está lleno.';return}rs='programada'}
+  markAtt(st,attDate,'licencia',{note:$('ln').value.trim(),recState:rs,recDate:rd,recTime:rt});$('oL').classList.remove('on')};
+['qd','qt'].forEach(i=>$(i).onchange=updQ);
+$('qNo').onclick=()=>$('oQ').classList.remove('on');
+$('qOk').onclick=()=>{if(!$('qd').value||!$('qt').value){$('qE').textContent='Elige fecha y hora.';return}if(updQ()<=0){$('qE').textContent='Ese horario está lleno. Elige otro.';return}
+  db.collection('attendance').doc(recA.id).update({recState:'programada',recOpen:true,recDate:$('qd').value,recTime:$('qt').value}).catch(fail);$('oQ').classList.remove('on')};
+$('bNo').onclick=()=>$('oB').classList.remove('on');
+$('bOk').onclick=()=>{if(!abS)return;col().doc(abS.id).update({estado:'abandono',abandonoFecha:iso(today()),abandonoMotivo:$('bm').value.trim()}).catch(fail);$('oB').classList.remove('on')};
+$('gAdd').onclick=()=>{gDraft=readG();gDraft.push({id:'g'+Date.now().toString(36),name:'Grupo '+(gDraft.length+1),days:[]});renderG()};
+$('gg').onclick=e=>{const x=e.target.dataset.gx;if(x!==undefined){gDraft=readG();gDraft.splice(+x,1);renderG()}};
 applyBrand();boot();
 </script>
 </body>
