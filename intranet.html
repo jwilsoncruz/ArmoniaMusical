@@ -90,6 +90,7 @@ a.hb{text-decoration:none;display:inline-block}
 .ck{display:inline-flex;gap:3px;align-items:center;font-size:12px;margin:0 6px 0 0}.ck input{width:auto}
 .av{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--bd);flex:none}.av.sm{width:34px;height:34px;margin-left:-12px;border:2px solid var(--card);align-self:flex-end}.avs{display:flex;align-items:flex-end}
 #tm{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:#222;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;z-index:40;max-width:90%;text-align:center}
+#kV{display:flex;flex-wrap:wrap;gap:4px}#kV .g{padding:3px 8px;font-size:12px}.kr{border:1px solid var(--bd);border-radius:10px;padding:8px;margin-bottom:8px}.kr textarea{margin-top:6px}
 </style>
 </head>
 <body>
@@ -211,7 +212,7 @@ service cloud.firestore {
 <li><b>Nuevos:</b> aquí llegan las solicitudes del formulario de pre-registro del sitio web. Contacta por WhatsApp y pulsa Inscribir para pasarlas a alumnos.</li>
 <li><b>Grupos:</b> cada alumno asiste 3 días por semana según su grupo (Lun-Mié-Vie o Mar-Jue-Sáb) y a una hora fija. Los grupos y el horario se cambian en ⚙️ Ajustes.</li>
 <li><b>Asistencia:</b> cada día marca Presente, Falta o Licencia. Una licencia permite programar una clase de recuperación (ahora o después). Con varias faltas seguidas sale una alerta de posible abandono y puedes marcarlo.</li>
-<li><b>Contratos:</b> cada alumno tiene un contrato de 6 meses (se puede cambiar). En Alumnos pulsa Contrato para imprimirlo o guardarlo como PDF, Marcar firmado cuando lo firmen y Renovar al vencer. En Resumen verás los que están por vencer.</li>
+<li><b>Contratos:</b> cada alumno tiene un contrato de 6 meses (se puede cambiar). En Alumnos pulsa Ver / imprimir para abrir el contrato en PDF, Enviar PDF para mandarlo por WhatsApp, Marcar firmado cuando lo firmen y Renovar al vencer. El texto, las variables, los márgenes y la letra se cambian en ⚙️ Ajustes → Editar contrato.</li>
 <li><b>Respaldo:</b> en ⚙️ Ajustes descarga un respaldo completo de tus datos. Hazlo cada semana y guarda el archivo en tu PC y en Drive.</li>
 <li><b>Cupos:</b> muestra qué horarios tienen lugar libre. Antes de inscribir, define en ⚙️ Ajustes cuántos alumnos atiendes a la vez y tu horario de atención.</li>
 <li><b>Pagos:</b> cada alumno muestra su estado (al día, por vencer, vencido). Pulsa <b>Cobrar</b> al recibir el dinero.</li>
@@ -240,8 +241,7 @@ service cloud.firestore {
 <label style="margin-top:8px">Grupos de clases (días de asistencia por semana)</label><div id="gg"></div><button class="g" id="gAdd" type="button" style="margin-top:4px">+ Agregar grupo</button>
 <div class="f" style="margin-top:8px"><div><label>Faltas seguidas para alertar abandono</label><input id="al" type="number" min="1" value="3"></div></div>
 <div class="f" style="margin-top:8px"><div><label>Duración estándar del contrato (meses)</label><input id="cmd" type="number" min="1" value="6"></div></div>
-<label style="margin-top:8px">Texto del contrato (modelo editable)</label><textarea id="ctx" rows="7" placeholder="Vacío = se usa el modelo de la app"></textarea>
-<p class="mut">Variables: {ALUMNO} {TUTOR} {CI} {GRUPO} {DIAS} {HORA} {MESES} {INICIO} {FIN} {CUOTA} {TOTAL} {DIA_COBRO}. Es un modelo general: conviene que un abogado lo revise.</p><button class="g" type="button" id="ctm">Cargar texto modelo</button>
+<button class="b" type="button" id="kOpen" style="margin-top:8px">✏️ Editar contrato (texto, variables y formato)</button>
 <label style="margin-top:8px">Enlace de la cámara en vivo para padres VIP (por defecto)</label><input id="cu" type="url" placeholder="https://meet.google.com/...">
 <label style="margin-top:8px">Horario de atención (deja vacío el día cerrado)</label><div id="hh"></div></div>
 <div class="row" style="margin:8px 0"><button class="g" id="th">Modo claro/oscuro</button><button class="g" id="lo">Cerrar sesión</button></div>
@@ -275,13 +275,29 @@ service cloud.firestore {
 <div class="row" style="margin-top:8px"><span class="mut">Zoom</span><input id="fZ" type="range" min="1" max="4" step="0.01" value="1" style="flex:1"><button class="g" type="button" id="fR">⟳ Girar</button></div>
 <p class="mut" id="fH"></p>
 <div class="row"><button class="b" id="fOk" type="button">Usar foto</button><button class="g" id="fSh" type="button" hidden>📸 Capturar</button><button class="g" id="fNo" type="button">Cancelar</button></div></div></div>
+<div class="ov" id="oK"><div class="md" style="max-width:780px"><h3>✏️ Editar contrato</h3>
+<p class="mut">Escribe el texto como quieras. Donde necesites datos del alumno usa una variable, por ejemplo {ALUMNO}. Haz clic dentro de un texto y luego en la variable para insertarla.</p>
+<div id="kV"></div><details style="margin:6px 0 10px"><summary class="mut" style="cursor:pointer">¿Qué significa cada variable?</summary><ul id="kVd" class="mut" style="font-size:12px"></ul></details>
+<div class="f"><div><label>Título</label><input id="kT"></div><div><label>Ciudad</label><input id="kC"></div></div>
+<label style="margin-top:8px">Párrafo inicial</label><textarea id="kI" rows="4"></textarea>
+<h2>Cláusulas</h2><div id="kL"></div><button class="g" type="button" id="kAdd">+ Agregar cláusula</button>
+<label style="margin-top:10px">Párrafo final</label><textarea id="kF" rows="2"></textarea>
+<div class="f" style="margin-top:8px"><div><label>Firma izquierda (la academia)</label><textarea id="kFl" rows="3"></textarea></div><div><label>Firma derecha (el contratante)</label><textarea id="kFr" rows="3"></textarea></div></div>
+<h2>Formato de la hoja</h2>
+<div class="f"><div><label>Margen superior (mm)</label><input id="kmt" type="number" min="10" max="50"></div><div><label>Margen inferior (mm)</label><input id="kmb" type="number" min="10" max="50"></div><div><label>Margen izquierdo (mm)</label><input id="kml" type="number" min="10" max="50"></div><div><label>Margen derecho (mm)</label><input id="kmr" type="number" min="10" max="50"></div>
+<div><label>Tamaño de letra</label><select id="kfs"><option>10</option><option>11</option><option>12</option><option>13</option></select></div>
+<div><label>Interlineado</label><select id="klh"><option value="1.15">Compacto</option><option value="1.3">Normal</option><option value="1.5">Amplio</option></select></div>
+<div><label>Tipo de letra</label><select id="kfam"><option value="helvetica">Moderna (Helvetica)</option><option value="times">Clásica (Times)</option></select></div></div>
+<div class="row" style="margin-top:8px"><label class="ck"><input type="checkbox" id="kjs"> Texto justificado</label><label class="ck"><input type="checkbox" id="kmem"> Membrete (logo y datos)</label><label class="ck"><input type="checkbox" id="kpg"> Numerar páginas</label></div>
+<p class="mut">Es un modelo general: pide a un abogado que lo revise antes de usarlo con las familias.</p>
+<div class="row" style="margin-top:10px"><button class="g" type="button" id="kPv">👁 Vista previa (PDF)</button><button class="b" type="button" id="kOk">Guardar</button><button class="g" type="button" id="kDf">Restaurar modelo</button><button class="g" type="button" id="kNo">Cerrar</button></div></div></div>
 <div id="tm" hidden></div>
 <div id="pa"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const VER='3.2.0',CK='acadpiano.fbcfg',SK='acadpiano.seen2',TK='acadpiano.theme';
+const VER='3.3.0',CK='acadpiano.fbcfg',SK='acadpiano.seen2',TK='acadpiano.theme';
 const DAYS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const $=i=>document.getElementById(i);
@@ -296,7 +312,7 @@ const endT=(h,d)=>{const t=tm(h)+(+d||45);return String(Math.floor(t/60)%24).pad
 const DEFAULT_CFG={apiKey:"AIzaSyDPQ8rV1dgiF4dzYXrUATaN2vjURz5__k8",authDomain:"academiapiano-d3126.firebaseapp.com",projectId:"academiapiano-d3126",storageBucket:"academiapiano-d3126.firebasestorage.app",messagingSenderId:"364201800280",appId:"1:364201800280:web:ee88dd8d60f1657310d02d"};
 let cfg=null;try{cfg=JSON.parse(ls.g(CK))}catch(e){}
 if(!cfg||!cfg.apiKey)cfg=DEFAULT_CFG;
-let db,auth,S={name:'Armonía Musical',students:[],all:[],aband:[],att:[],rec:[],cap:1,slot:60,absLim:3,cMonths:6,contratoTxt:'',groups:[{id:'g1',name:'Grupo 1',days:[0,2,4]},{id:'g2',name:'Grupo 2',days:[1,3,5]}],hours:{0:{a:'14:00',b:'21:00'},1:{a:'14:00',b:'21:00'},2:{a:'14:00',b:'21:00'},3:{a:'14:00',b:'21:00'},4:{a:'14:00',b:'21:00'},5:{a:'14:00',b:'21:00'}}},tab='r',editId=null,delArm=null,unsub=[];
+let db,auth,S={name:'Armonía Musical',students:[],all:[],aband:[],att:[],rec:[],cap:1,slot:60,absLim:3,cMonths:6,contrato:null,groups:[{id:'g1',name:'Grupo 1',days:[0,2,4]},{id:'g2',name:'Grupo 2',days:[1,3,5]}],hours:{0:{a:'14:00',b:'21:00'},1:{a:'14:00',b:'21:00'},2:{a:'14:00',b:'21:00'},3:{a:'14:00',b:'21:00'},4:{a:'14:00',b:'21:00'},5:{a:'14:00',b:'21:00'}}},tab='r',editId=null,delArm=null,unsub=[];
 const DEFB={color:'#F15A22',logo:'',dir:'Av. Cipriano Barace, Galerías de MUSERPOL, Oficina 7',tel:'+591 69657045',email:'',nit:'',fb:'facebook.com/profile.php?id=100086569037118',ig:'',tk:'@clases.piano.armo'};
 S.users=[];S.receipts=[];S.pre=[];S.brand=Object.assign({},DEFB);S.role=null;let dataUn=[],preId=null,newLogo=null,payS=null,payK=null,curR=null,REP={title:'',head:[],rows:[]};
 document.querySelectorAll('.vv').forEach(e=>e.textContent=VER);document.querySelector('.vv2').textContent='v'+VER;
@@ -318,7 +334,7 @@ function boot(){
         await ref.set({email:u.email,name:u.email.split('@')[0],role});if(role==='admin')await db.doc('config/admin').set({uid:u.uid})}
       unsub.push(ref.onSnapshot(x=>{S.me=x.data()||{};const r=S.role;S.role=S.me.role;if(r!==S.role)startData();else render()},fail));
     }catch(e){fail(e)}
-    unsub.push(db.doc('config/academia').onSnapshot(d=>{if(d.exists){const c=d.data();if(c.name)S.name=c.name;if(c.cfgv>=2){if(c.cap)S.cap=c.cap;if(c.slot)S.slot=c.slot;if(c.hours)S.hours=c.hours;if(c.groups)S.groups=c.groups;if(c.absLim)S.absLim=c.absLim}S.camUrl=c.camUrl||'';S.cMonths=c.cMonths||6;S.contratoTxt=c.contratoTxt||'';S.brand=Object.assign({},DEFB,c.brand||{});applyBrand()}render()},fail));
+    unsub.push(db.doc('config/academia').onSnapshot(d=>{if(d.exists){const c=d.data();if(c.name)S.name=c.name;if(c.cfgv>=2){if(c.cap)S.cap=c.cap;if(c.slot)S.slot=c.slot;if(c.hours)S.hours=c.hours;if(c.groups)S.groups=c.groups;if(c.absLim)S.absLim=c.absLim}S.camUrl=c.camUrl||'';S.cMonths=c.cMonths||6;S.contrato=c.contrato||null;S.brand=Object.assign({},DEFB,c.brand||{});applyBrand()}render()},fail));
     if(!ls.g(SK))$('oG').classList.add('on');
   });
 }
@@ -463,6 +479,12 @@ const fRender=()=>{fClamp();fDraw($('fK'),FS,true)};
 function fLoad(src){const im=new Image();im.onload=()=>{fim=im;zm=1;ox=oy=0;rot=0;$('fZ').value=1;fRender()};im.src=src}
 function fStop(){if(fStream){fStream.getTracks().forEach(t=>t.stop());fStream=null}$('fV').hidden=true;$('fK').hidden=false;$('fSh').hidden=true}
 function openF(k){fk=k;fim=null;zm=1;ox=oy=0;rot=0;$('fZ').value=1;$('fH').textContent='Arrastra la foto para encuadrar el rostro dentro del círculo. Usa el zoom para acercar.';fStop();fRender();if(fotos[k])fLoad(fotos[k]);$('oF').classList.add('on')}
+let kf=null;
+const kRaw=()=>[...document.querySelectorAll('#kL [data-k]')].map(r=>({t:r.querySelector('.kt').value,x:r.querySelector('.kx').value}));
+function kRows(cl){$('kL').innerHTML=cl.map((c,i)=>`<div class="kr" data-k="${i}"><div class="row"><input class="kt" value="${esc(c.t)}" placeholder="Ej. PRIMERA (Objeto)" style="flex:1"><button type="button" class="g" data-ku="1">↑</button><button type="button" class="g" data-kd="1">↓</button><button type="button" class="g d" data-kx="1">✕</button></div><textarea class="kx" rows="3">${esc(c.x)}</textarea></div>`).join('')}
+function loadK(c){const f=c.fmt;$('kC').value=c.ciudad;$('kT').value=c.titulo;$('kI').value=c.intro;kRows(c.cl||[]);$('kF').value=c.cierre;$('kFl').value=c.firmaIzq;$('kFr').value=c.firmaDer;$('kmt').value=f.mt;$('kmb').value=f.mb;$('kml').value=f.ml;$('kmr').value=f.mr;$('kfs').value=f.fs;$('klh').value=f.lh;$('kfam').value=f.fam;$('kjs').checked=!!f.just;$('kmem').checked=!!f.membrete;$('kpg').checked=!!f.paginas}
+function readK(){const m=(id,d)=>Math.min(50,Math.max(10,+$(id).value||d));return{ciudad:$('kC').value.trim()||'Trinidad',titulo:$('kT').value.trim(),intro:$('kI').value.trim(),cl:kRaw().map(c=>({t:c.t.trim(),x:c.x.trim()})).filter(c=>c.t||c.x),cierre:$('kF').value.trim(),firmaIzq:$('kFl').value.trim(),firmaDer:$('kFr').value.trim(),fmt:{mt:m('kmt',16),mb:m('kmb',18),ml:m('kml',24),mr:m('kmr',24),fs:+$('kfs').value,lh:+$('klh').value,fam:$('kfam').value,just:$('kjs').checked,membrete:$('kmem').checked,paginas:$('kpg').checked}}}
+const kSample=()=>S.students[0]||{name:'Ana Pérez',tutor:'María Pérez',tutorCi:'1234567',level:'Inicial',group:(S.groups[0]||{}).id,time:'15:00',dur:60,fee:300,payDay:5,age:10,tel:'70000000'};
 function rY(){
   const d=new Date(attDate+'T00:00'),dow=(d.getDay()+6)%7,lim=S.absLim||3,ed=can('edit');
   let h=`<div class="row" style="margin-bottom:10px"><button class="g" data-ad="-1">←</button><input type="date" id="ad" value="${attDate}" style="width:auto"><button class="g" data-ad="1">→</button><button class="g" data-ad="0">Hoy</button><b>${DAYS[dow]}</b></div>`;
@@ -482,47 +504,62 @@ const dmy=d=>d?d.split('-').reverse().join('/'):'';
 const addM=(ds,n)=>{const d=new Date(ds+'T00:00'),dd=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(dd,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));d.setDate(d.getDate()-1);return iso(d)};
 function ctr(s){const st=s.cStart||s.start||iso(today()),m=s.cMonths||S.cMonths||6,end=s.cEnd||addM(st,m),dias=Math.round((new Date(end+'T00:00')-today())/864e5);return{st,m,end,dias,est:dias<0?'vencido':dias<=30?'por_vencer':'vigente'}}
 const ctrLine=s=>{const c=ctr(s);return`<div class="mut">📄 Contrato de ${c.m} meses: ${dmy(c.st)} → ${dmy(c.end)} · <span class="${c.est==='vigente'?'ok':c.est==='por_vencer'?'soon':'over'}">${c.est==='vigente'?'vigente ('+c.dias+' días)':c.est==='por_vencer'?'vence en '+c.dias+' días':'vencido hace '+(-c.dias)+' días'}</span>${s.cSigned?' · ✔ firmado':' · sin firma'}</div>`};
-const contractBtns=s=>can('edit')&&s.estado!=='abandono'?`<button class="g" data-ct="${s.id}">📄 Contrato</button><button class="g" data-cw="${s.id}">📤 Enviar PDF</button>${s.cSigned?'':`<button class="g" data-cf="${s.id}">Marcar firmado</button>`}${ctr(s).est!=='vigente'?`<button class="g" data-cr="${s.id}">${delArm==='cr'+s.id?'¿Renovar?':'Renovar'}</button>`:''}`:'';
+const contractBtns=s=>can('edit')&&s.estado!=='abandono'?`<button class="g" data-ct="${s.id}">📄 Ver / imprimir</button><button class="g" data-cw="${s.id}">📤 Enviar PDF</button>${s.cSigned?'':`<button class="g" data-cf="${s.id}">Marcar firmado</button>`}${ctr(s).est!=='vigente'?`<button class="g" data-cr="${s.id}">${delArm==='cr'+s.id?'¿Renovar?':'Renovar'}</button>`:''}`:'';
 function renewC(id){const s=S.all.find(x=>x.id===id);if(!s)return;const c=ctr(s),t=iso(today()),d=new Date(c.end+'T00:00');d.setDate(d.getDate()+1);const ns=c.end>=t?iso(d):t,m=s.cMonths||S.cMonths||6;col().doc(id).update({cStart:ns,cMonths:m,cEnd:addM(ns,m),cSigned:false,cRenew:firebase.firestore.FieldValue.increment(1)}).catch(fail)}
-const DEF_CT=`CONTRATO DE PRESTACIÓN DE SERVICIOS DE ENSEÑANZA MUSICAL
-
-En la ciudad de Trinidad, a {FECHA}, entre {ACADEMIA}, con domicilio en {DIRECCION}, en adelante LA ACADEMIA, y {TUTOR}, con C.I. {CI}, en calidad de {CALIDAD}, en adelante EL CONTRATANTE, se acuerda celebrar el presente contrato bajo las siguientes cláusulas:
-
-PRIMERA (Objeto). LA ACADEMIA se compromete a impartir clases de piano al alumno {ALUMNO}, nivel {NIVEL}, en el {GRUPO} ({DIAS}), a las {HORA}, con una duración de {DURACION} minutos por clase.
-
-SEGUNDA (Duración). El presente contrato tiene una duración de {MESES} meses, desde el {INICIO} hasta el {FIN}.
-
-TERCERA (Mensualidad). EL CONTRATANTE pagará una mensualidad de Bs. {CUOTA}, hasta el día {DIA_COBRO} de cada mes. El valor total del contrato es de Bs. {TOTAL}. Cada pago, total o parcial, se respalda con su recibo.
-
-CUARTA (Asistencia). Las clases se realizan tres días por semana, según el grupo asignado, y en el horario fijo acordado.
-
-QUINTA (Licencias y recuperación). Las ausencias avisadas con anticipación se registran como licencia y dan derecho a una clase de recuperación, sujeta a disponibilidad de horarios. Las faltas sin aviso no se recuperan.
-
-SEXTA (Abandono). Si el alumno acumula {FALTAS} faltas consecutivas sin aviso, LA ACADEMIA podrá considerar que abandonó el programa y liberar su cupo, sin que ello extinga las mensualidades adeudadas hasta esa fecha.
-
-SÉPTIMA (Renovación). Al vencer el plazo, el contrato podrá renovarse por un período igual, previa conformidad de ambas partes.
-
-OCTAVA (Conformidad). Las partes declaran conocer y aceptar el contenido de este contrato y lo firman en dos ejemplares de igual valor.`;
-function contractTx(s){const c=ctr(s),b=S.brand||{},g=grp(s),dn=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'],hoy=new Date().toLocaleDateString('es-BO',{day:'numeric',month:'long',year:'numeric'});
-  const v={FECHA:hoy,ACADEMIA:S.name,DIRECCION:b.dir||'—',TUTOR:s.tutor||s.name,CI:s.tutorCi||'__________',CALIDAD:s.tutor?'padre/madre/tutor del alumno':'alumno',ALUMNO:s.name,NIVEL:s.level,GRUPO:g?g.name:'—',DIAS:daysOf(s).map(i=>dn[i]).join(', '),HORA:s.time,DURACION:s.dur||S.slot,MESES:c.m,INICIO:dmy(c.st),FIN:dmy(c.end),CUOTA:s.fee,DIA_COBRO:s.payDay,TOTAL:(+s.fee)*c.m,FALTAS:S.absLim||3};
-  return(S.contratoTxt||DEF_CT).replace(/\{([A-Z_]+)\}/g,(m,k)=>k in v?v[k]:m)}
-function printContract(s){if(!s)return;
-  const ps=contractTx(s).split(/\n\s*\n/).map((p,i)=>i===0?`<h2 style="text-align:center;margin:6px 0 12px">${esc(p)}</h2>`:`<p style="text-align:justify;font-size:13px;margin:0 0 9px">${esc(p).replace(/\n/g,'<br>')}</p>`).join('');
-  printHTML(hdr()+ps+`<div style="display:flex;justify-content:space-around;margin-top:70px;text-align:center;font-size:12px"><div>______________________<br>Por ${esc(S.name)}</div><div>______________________<br>${esc(s.tutor||s.name)}<br>C.I. ${esc(s.tutorCi||'__________')}</div></div>`+ftr())}
+function numLetras(n){n=Math.floor(Math.abs(+n||0));if(n===0)return'cero';
+  const U=['','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiuno','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'],D=['','','','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'],C=['','ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'];
+  const b=x=>{if(x===0)return'';if(x===100)return'cien';let o='';const c=Math.floor(x/100),r=x%100;if(c)o+=C[c]+(r?' ':'');if(r<30)o+=U[r];else{const dd=Math.floor(r/10),u=r%10;o+=D[dd]+(u?' y '+U[u]:'')}return o};
+  const ap=t=>t.replace(/veintiuno$/,'veintiún').replace(/uno$/,'un');
+  const m=Math.floor(n/1e6),t=Math.floor(n%1e6/1000),r=n%1000;let o='';
+  if(m)o+=(m===1?'un millón':ap(b(m))+' millones')+' ';
+  if(t)o+=(t===1?'mil':ap(b(t))+' mil')+' ';
+  return(o+b(r)).trim()}
+const cap1=t=>t.charAt(0).toUpperCase()+t.slice(1);
+const bsl=n=>{n=+n||0;return cap1(numLetras(n))+' '+String(Math.round((n%1)*100)).padStart(2,'0')+'/100 bolivianos'};
+const VARS=[['ACADEMIA','Nombre de la academia'],['CIUDAD','Ciudad del contrato'],['DIRECCION','Dirección de la academia'],['TELEFONO','Teléfono de la academia'],['EMAIL','Correo de la academia'],['NIT','NIT de la academia'],['FECHA','Fecha de hoy (larga)'],['ALUMNO','Nombre del alumno'],['EDAD','Edad del alumno'],['NIVEL','Nivel (Inicial, Básico…)'],['TUTOR','Tutor o padre (o el alumno si no hay tutor)'],['CI','C.I. del tutor o alumno'],['CALIDAD','“padre/madre/tutor del alumno” o “alumno”'],['TEL_TUTOR','Teléfono del tutor'],['GRUPO','Nombre del grupo'],['DIAS','Días de clase'],['HORA','Hora de clase'],['DURACION','Minutos por clase'],['DOCENTE','Docente asignado'],['MESES','Meses del contrato'],['INICIO','Fecha de inicio'],['FIN','Fecha de fin'],['CUOTA','Mensualidad en Bs.'],['CUOTA_LETRAS','Mensualidad en letras'],['TOTAL','Total del contrato en Bs.'],['TOTAL_LETRAS','Total en letras'],['DIA_COBRO','Día de pago de cada mes'],['FALTAS','Faltas seguidas para considerar abandono']];
+const DEF_CONTRATO={ciudad:'Trinidad',titulo:'CONTRATO DE PRESTACIÓN DE SERVICIOS DE ENSEÑANZA MUSICAL',
+intro:'En la ciudad de {CIUDAD}, a {FECHA}, entre {ACADEMIA}, con domicilio en {DIRECCION}, en adelante LA ACADEMIA, y {TUTOR}, con C.I. {CI}, en calidad de {CALIDAD}, en adelante EL CONTRATANTE, se acuerda celebrar el presente contrato bajo las siguientes cláusulas:',
+cl:[{t:'PRIMERA (Objeto)',x:'LA ACADEMIA se compromete a impartir clases de piano al alumno {ALUMNO}, nivel {NIVEL}, en el {GRUPO} ({DIAS}), a las {HORA}, con una duración de {DURACION} minutos por clase.'},
+{t:'SEGUNDA (Duración)',x:'El presente contrato tiene una duración de {MESES} meses, desde el {INICIO} hasta el {FIN}.'},
+{t:'TERCERA (Mensualidad)',x:'EL CONTRATANTE pagará una mensualidad de Bs. {CUOTA} ({CUOTA_LETRAS}), hasta el día {DIA_COBRO} de cada mes. El valor total del contrato es de Bs. {TOTAL} ({TOTAL_LETRAS}). Cada pago, total o parcial, se respalda con su recibo.'},
+{t:'CUARTA (Asistencia)',x:'Las clases se realizan tres días por semana, según el grupo asignado, y en el horario fijo acordado.'},
+{t:'QUINTA (Licencias y recuperación)',x:'Las ausencias avisadas con anticipación se registran como licencia y dan derecho a una clase de recuperación, sujeta a disponibilidad de horarios. Las faltas sin aviso no se recuperan.'},
+{t:'SEXTA (Abandono)',x:'Si el alumno acumula {FALTAS} faltas consecutivas sin aviso, LA ACADEMIA podrá considerar que abandonó el programa y liberar su cupo, sin que ello extinga las mensualidades adeudadas hasta esa fecha.'},
+{t:'SÉPTIMA (Renovación)',x:'Al vencer el plazo, el contrato podrá renovarse por un período igual, previa conformidad de ambas partes.'}],
+cierre:'Las partes declaran conocer y aceptar el contenido de este contrato y lo firman en dos ejemplares de igual valor.',
+firmaIzq:'Por {ACADEMIA}\nRepresentante',firmaDer:'{TUTOR}\nC.I. {CI}\n{CALIDAD}',
+fmt:{mt:16,mb:18,ml:24,mr:24,fs:11,lh:1.3,fam:'helvetica',just:true,membrete:true,paginas:true}};
+const CT=()=>{const c=S.contrato||{};return Object.assign({},DEF_CONTRATO,c,{fmt:Object.assign({},DEF_CONTRATO.fmt,c.fmt||{})})};
+function contractVars(s,cfg){const c=ctr(s),b=S.brand||{},g=grp(s),dn=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'],tot=(+s.fee||0)*c.m;
+  return{FECHA:new Date().toLocaleDateString('es-BO',{day:'numeric',month:'long',year:'numeric'}),ACADEMIA:S.name,CIUDAD:cfg.ciudad||'Trinidad',DIRECCION:b.dir||'—',TELEFONO:b.tel||'—',EMAIL:b.email||'—',NIT:b.nit||'—',ALUMNO:s.name,EDAD:s.age||'—',NIVEL:s.level||'—',TUTOR:s.tutor||s.name,CI:s.tutorCi||'__________',CALIDAD:s.tutor?'padre/madre/tutor del alumno':'alumno',TEL_TUTOR:s.tel||'—',GRUPO:g?g.name:'—',DIAS:daysOf(s).map(i=>dn[i]).join(', '),HORA:s.time,DURACION:s.dur||S.slot,DOCENTE:dName(s.docenteUid),MESES:c.m,INICIO:dmy(c.st),FIN:dmy(c.end),CUOTA:s.fee,CUOTA_LETRAS:bsl(s.fee),TOTAL:tot,TOTAL_LETRAS:bsl(tot),DIA_COBRO:s.payDay,FALTAS:S.absLim||3}}
+function contractDoc(s,cfg){cfg=cfg||CT();const v=contractVars(s,cfg),R=t=>String(t||'').replace(/\{([A-Z_]+)\}/g,(m,k)=>k in v?v[k]:m);
+  return{title:R(cfg.titulo),intro:R(cfg.intro),cls:(cfg.cl||[]).map(c=>({t:R(c.t),x:R(c.x)})),cierre:R(cfg.cierre),izq:R(cfg.firmaIzq),der:R(cfg.firmaDer),fmt:cfg.fmt}}
+function printContract(s){if(!s)return;const dc=contractDoc(s),f=dc.fmt,P=t=>`<p style="margin:0 0 8px;text-align:${f.just?'justify':'left'}">${esc(t).replace(/\n/g,'<br>')}</p>`;
+  printHTML(`<div style="font-size:${f.fs}pt;line-height:${f.lh};padding:${f.mt-14}mm ${f.mr-14}mm ${f.mb-14}mm ${f.ml-14}mm">`+(f.membrete?hdr():'')+`<h2 style="text-align:center;margin:6px 0 12px">${esc(dc.title)}</h2>`+P(dc.intro)+dc.cls.map(c=>`<p style="margin:10px 0 2px"><b>${esc(c.t)}</b></p>`+P(c.x)).join('')+P(dc.cierre)+`<div style="display:flex;justify-content:space-around;margin-top:70px;text-align:center;font-size:12px"><div>______________________<br>${esc(dc.izq).replace(/\n/g,'<br>')}</div><div>______________________<br>${esc(dc.der).replace(/\n/g,'<br>')}</div></div>`+ftr()+'</div>')}
 let pdfP=null;
 function loadPdf(){if(window.jspdf)return Promise.resolve(window.jspdf);return pdfP||(pdfP=new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';e.onload=()=>ok(window.jspdf);e.onerror=()=>{pdfP=null;no(new Error('No se pudo cargar el generador de PDF. Revisa tu internet.'))};document.head.appendChild(e)}))}
 const hex2=h=>{const n=parseInt((h||'#F15A22').slice(1),16);return[n>>16&255,n>>8&255,n&255]};
-async function contractPdf(s){const J=(await loadPdf()).jsPDF,d=new J({unit:'mm',format:'a4'}),W=210,H=297,M=18,TW=W-2*M,b=S.brand||{};let y=16,x0=M;
-  if(b.logo&&/^data:image/.test(b.logo)){try{const p=d.getImageProperties(b.logo),h=18,w=Math.min(42,h*p.width/p.height);d.addImage(b.logo,p.fileType,M,y,w,h);x0=M+w+4}catch(e){}}
-  d.setFont('helvetica','bold');d.setFontSize(15);d.text(S.name,x0,y+6);d.setFont('helvetica','normal');d.setFontSize(9);
-  let yy=y+11;[b.dir,[b.tel&&'WhatsApp: '+b.tel,b.email,b.nit&&'NIT: '+b.nit].filter(Boolean).join('  |  ')].filter(Boolean).forEach(t=>{const l=d.splitTextToSize(t,W-M-x0);d.text(l,x0,yy);yy+=4.5*l.length});
-  y=Math.max(y+20,yy)+2;d.setDrawColor(...hex2(b.color));d.setLineWidth(0.8);d.line(M,y,W-M,y);y+=9;
-  contractTx(s).split(/\n\s*\n/).forEach((p,i)=>{if(i===0){d.setFont('helvetica','bold');d.setFontSize(13);d.text(p,W/2,y,{align:'center'});y+=9}else{d.setFont('helvetica','normal');d.setFontSize(10);const l=d.splitTextToSize(p,TW);if(y+l.length*4.8>H-55){d.addPage();y=22}d.text(l,M,y);y+=l.length*4.8+3.5}});
-  if(y>H-60){d.addPage();y=40}else y+=24;
-  d.setFontSize(9);d.setDrawColor(0);d.setLineWidth(0.3);d.line(M+5,y,M+75,y);d.line(W-M-75,y,W-M-5,y);d.text('Por '+S.name,M+40,y+5,{align:'center'});d.text(s.tutor||s.name,W-M-40,y+5,{align:'center'});d.text('C.I. '+(s.tutorCi||'__________'),W-M-40,y+9.5,{align:'center'});
-  const so=[b.fb&&'Facebook: '+cl(b.fb),b.ig&&'Instagram: '+cl(b.ig),b.tk&&'TikTok: '+cl(b.tk)].filter(Boolean);
-  if(so.length){d.setFontSize(8);d.setTextColor(110);d.text('Síguenos · '+so.join('  ·  '),W/2,H-12,{align:'center'})}
+async function contractPdf(s,cfg){cfg=cfg||CT();const J=(await loadPdf()).jsPDF,dc=contractDoc(s,cfg),f=dc.fmt,d=new J({unit:'mm',format:'a4'}),W=210,H=297,L=+f.ml,Rm=+f.mr,T=+f.mt,B=+f.mb,TW=W-L-Rm,b=S.brand||{},fam=f.fam==='times'?'times':'helvetica',fs=+f.fs||11,PT=0.3528,lh=(+f.lh||1.35)*fs*PT;
+  let y=T+fs*PT;
+  const need=h=>{if(y-fs*PT+h>H-B){d.addPage();y=T+fs*PT}},setF=(st,sz)=>{d.setFont(fam,st);d.setFontSize(sz||fs)};
+  const putJ=(ls,yy)=>ls.forEach((ln,i)=>{const w=ln.split(' ');if(!f.just||i===ls.length-1||w.length<2){d.text(ln,L,yy+i*lh)}else{const ww=w.map(x=>d.getTextWidth(x)),gap=(TW-ww.reduce((a,c)=>a+c,0))/(w.length-1);let xx=L;w.forEach((x,j)=>{d.text(x,xx,yy+i*lh);xx+=ww[j]+gap})}});
+  const para=t=>{setF('normal');String(t||'').split('\n').forEach(sub=>{const ls=d.splitTextToSize(sub||' ',TW);need(ls.length*lh);putJ(ls,y);y+=ls.length*lh});y+=lh*0.45};
+  if(f.membrete){let x0=L,h0=0;if(b.logo&&/^data:image/.test(b.logo)){try{const p=d.getImageProperties(b.logo),h=16,w=Math.min(40,h*p.width/p.height);d.addImage(b.logo,p.fileType,L,y-fs*PT,w,h);x0=L+w+4;h0=h}catch(e){}}
+    setF('bold',15);d.text(S.name,x0,y+3);setF('normal',9);let yy=y+8;[b.dir,[b.tel&&'WhatsApp: '+b.tel,b.email,b.nit&&'NIT: '+b.nit].filter(Boolean).join('  |  ')].filter(Boolean).forEach(t=>{const l=d.splitTextToSize(t,W-Rm-x0);d.text(l,x0,yy);yy+=4.3*l.length});
+    y=Math.max(y-fs*PT+h0,yy)+2;d.setDrawColor(...hex2(b.color));d.setLineWidth(0.8);d.line(L,y,W-Rm,y);y+=9+fs*PT}
+  setF('bold',fs+2);const tl=d.splitTextToSize(dc.title,TW);d.text(tl,W/2,y,{align:'center'});y+=tl.length*(fs+2)*PT*1.3+4;
+  para(dc.intro);
+  dc.cls.forEach(c=>{setF('normal');const ls=d.splitTextToSize(String(c.x||'').replace(/\n/g,' '),TW);need(lh*(1+ls.length)+2);if(c.t){setF('bold');d.text(c.t,L,y);y+=lh}para(c.x)});
+  if(dc.cierre){const nl=d.splitTextToSize(dc.cierre,TW).length*lh+lh*.45;need(nl+34);para(dc.cierre)}else need(34);
+  y+=12;
+  const cw=Math.min(70,TW*0.42),c1=L+TW*0.25,c2=L+TW*0.75;d.setDrawColor(0);d.setLineWidth(0.3);d.line(c1-cw/2,y,c1+cw/2,y);d.line(c2-cw/2,y,c2+cw/2,y);setF('normal',fs-1.5);
+  const t1=String(dc.izq).split('\n'),t2=String(dc.der).split('\n');t1.forEach((t,i)=>d.text(t,c1,y+5+i*4.4,{align:'center'}));t2.forEach((t,i)=>d.text(t,c2,y+5+i*4.4,{align:'center'}));
+  const so=[b.fb&&'Facebook: '+cl(b.fb),b.ig&&'Instagram: '+cl(b.ig),b.tk&&'TikTok: '+cl(b.tk)].filter(Boolean),N=d.getNumberOfPages();
+  for(let i=1;i<=N;i++){d.setPage(i);d.setFont(fam,'normal');d.setFontSize(8);d.setTextColor(120);
+    if(i===N&&so.length)d.text('Síguenos · '+so.join('  ·  '),W/2,H-B/2-5,{align:'center'});
+    d.text(S.name,L,H-B/2);if(f.paginas)d.text('Página '+i+' de '+N,W-Rm,H-B/2,{align:'right'})}
   return d.output('blob')}
+async function viewContract(s){if(!s)return;toast('Generando contrato…');try{const bl=await contractPdf(s);window.open(URL.createObjectURL(bl),'_blank');$('tm').hidden=true}catch(e){$('tm').hidden=true;printContract(s)}}
 function toast(m){const t=$('tm');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,7000)}
 async function sendContract(s){if(!s)return;toast('Preparando el PDF del contrato…');
   try{const blob=await contractPdf(s),nm='Contrato '+s.name.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9 ]/g,'')+'.pdf',f=new File([blob],nm,{type:'application/pdf'}),msg='Hola '+(s.tutor||s.name)+', le enviamos el contrato de clases de piano de '+s.name+' en '+S.name+'. Por favor revíselo y fírmelo. Gracias.';
@@ -606,7 +643,7 @@ $('m').onclick=e=>{
   if(g('ra'))return col().doc(g('ra')).update({estado:'activo',streak:0,abandonoFecha:firebase.firestore.FieldValue.delete(),abandonoMotivo:firebase.firestore.FieldValue.delete()}).catch(fail);
   if(g('rr')){const q=g('rr').split('|');return db.collection('attendance').doc(q[0]).update({recState:q[1],recOpen:false}).catch(fail)}
   if(g('pg'))return openQ(g('pg'));
-  if(g('ct'))return printContract(S.all.find(x=>x.id===g('ct')));
+  if(g('ct'))return viewContract(S.all.find(x=>x.id===g('ct')));
   if(g('cw'))return sendContract(S.all.find(x=>x.id===g('cw')));
   if(g('cf'))return col().doc(g('cf')).update({cSigned:true,cFirma:iso(today())}).catch(fail);
   if(g('cr')){const id=g('cr');if(delArm!=='cr'+id){delArm='cr'+id;return render()}delArm=null;return renewC(id)}
@@ -648,14 +685,14 @@ const closeG=()=>{$('oG').classList.remove('on');ls.s(SK,'1')};
 $('bG').onclick=()=>$('oG').classList.add('on');$('gOk').onclick=closeG;
 $('bA').onclick=()=>{const b=S.brand||{},c=can('cfg');newLogo=null;
   ['cfgA','usrA','impA','bkA'].forEach(i=>$(i).hidden=!c);$('bxMsg').textContent='';$('iR').hidden=!c;
-  $('an').value=S.name;$('cu').value=S.camUrl||'';$('cmd').value=S.cMonths||6;$('ctx').value=S.contratoTxt||'';gDraft=JSON.parse(JSON.stringify(S.groups||[]));renderG();$('al').value=S.absLim||3;$('ca').value=S.cap;$('sl').value=S.slot;$('bc').value=b.color||'#F15A22';$('bd').value=b.dir||'';$('bt').value=b.tel||'';$('be').value=b.email||'';$('bn').value=b.nit||'';$('bf').value=b.fb||'';$('bi').value=b.ig||'';$('bk').value=b.tk||'';$('bp').src=b.logo||'';$('bp').hidden=!b.logo;$('iM').textContent='';
+  $('an').value=S.name;$('cu').value=S.camUrl||'';$('cmd').value=S.cMonths||6;gDraft=JSON.parse(JSON.stringify(S.groups||[]));renderG();$('al').value=S.absLim||3;$('ca').value=S.cap;$('sl').value=S.slot;$('bc').value=b.color||'#F15A22';$('bd').value=b.dir||'';$('bt').value=b.tel||'';$('be').value=b.email||'';$('bn').value=b.nit||'';$('bf').value=b.fb||'';$('bi').value=b.ig||'';$('bk').value=b.tk||'';$('bp').src=b.logo||'';$('bp').hidden=!b.logo;$('iM').textContent='';
   $('hh').innerHTML=DAYS.map((d,i)=>{const h=(S.hours||{})[i]||{};return`<div class="row" style="margin-bottom:4px"><span style="width:90px">${d}</span><input type="time" id="ha${i}" value="${h.a||''}" style="flex:1"><input type="time" id="hb${i}" value="${h.b||''}" style="flex:1"></div>`}).join('');
   renderU();$('oA').classList.add('on')};
 $('aOk').onclick=()=>{if(!can('cfg')){$('oA').classList.remove('on');return}
   const n=$('an').value.trim()||'Armonía Musical',hours={},o=S.brand||{};
   DAYS.forEach((d,i)=>{const a=$('ha'+i).value,b=$('hb'+i).value;if(a&&b&&b>a)hours[i]={a,b}});
   const brand={color:$('bc').value,logo:newLogo||o.logo||'',dir:$('bd').value.trim(),tel:$('bt').value.trim(),email:$('be').value.trim(),nit:$('bn').value.trim(),fb:$('bf').value.trim(),ig:$('bi').value.trim(),tk:$('bk').value.trim()};
-  db.doc('config/academia').set({name:n,cap:Math.max(1,+$('ca').value||1),slot:Math.max(15,+$('sl').value||60),cfgv:2,cMonths:Math.max(1,+$('cmd').value||6),contratoTxt:$('ctx').value.trim(),groups:readG().length?readG():S.groups,absLim:Math.max(1,+$('al').value||3),hours,brand,camUrl:/^https:\/\//i.test($('cu').value.trim())?$('cu').value.trim():''}).catch(fail);$('oA').classList.remove('on')};
+  db.doc('config/academia').set({name:n,cap:Math.max(1,+$('ca').value||1),slot:Math.max(15,+$('sl').value||60),cfgv:2,cMonths:Math.max(1,+$('cmd').value||6),contrato:S.contrato||{},groups:readG().length?readG():S.groups,absLim:Math.max(1,+$('al').value||3),hours,brand,camUrl:/^https:\/\//i.test($('cu').value.trim())?$('cu').value.trim():''}).catch(fail);$('oA').classList.remove('on')};
 $('bX').onclick=()=>auth.signOut();
 $('lo').onclick=()=>{$('oA').classList.remove('on');auth.signOut()};
 $('rc').onclick=()=>{ls.r(CK);location.reload()};
@@ -706,8 +743,20 @@ $('fC').onclick=async()=>{try{fStream=await navigator.mediaDevices.getUserMedia(
 $('fSh').onclick=()=>{const v=$('fV'),c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);fStop();fLoad(c.toDataURL('image/jpeg',.92));$('fH').textContent='Arrastra y usa el zoom para encuadrar.'};
 $('fNo').onclick=()=>{fStop();$('oF').classList.remove('on')};
 $('fOk').onclick=()=>{if(!fim){$('fH').textContent='Elige o captura una foto primero.';return}const c=document.createElement('canvas');c.width=c.height=220;fDraw(c,220,false);setPh(fk,c.toDataURL('image/jpeg',.8));fStop();$('oF').classList.remove('on')};
+$('kOpen').onclick=()=>{loadK(CT());$('oK').classList.add('on')};
+$('kNo').onclick=()=>$('oK').classList.remove('on');
+$('oK').addEventListener('focusin',e=>{const t=e.target;if(/^(INPUT|TEXTAREA)$/.test(t.tagName)&&!['number','checkbox'].includes(t.type))kf=t});
+$('kV').innerHTML=VARS.map(([k,dsc])=>`<button type="button" class="g" data-vk="${k}" title="${esc(dsc)}">{${k}}</button>`).join('');
+$('kVd').innerHTML=VARS.map(([k,dsc])=>`<li><code>{${k}}</code> — ${esc(dsc)}</li>`).join('');
+$('kV').onmousedown=e=>e.preventDefault();
+$('kV').onclick=e=>{const k=e.target.dataset.vk;if(!k)return;if(!kf){toast('Haz clic dentro de un texto y luego elige la variable.');return}kf.setRangeText('{'+k+'}',kf.selectionStart,kf.selectionEnd,'end');kf.focus()};
+$('kL').onclick=e=>{const r=e.target.closest('[data-k]');if(!r)return;const i=+r.dataset.k,a=kRaw();
+  if(e.target.dataset.ku){if(i>0)[a[i-1],a[i]]=[a[i],a[i-1]]}else if(e.target.dataset.kd){if(i<a.length-1)[a[i+1],a[i]]=[a[i],a[i+1]]}else if(e.target.dataset.kx){a.splice(i,1)}else return;kRows(a)};
+$('kAdd').onclick=()=>{const a=kRaw();a.push({t:'',x:''});kRows(a);const r=document.querySelectorAll('#kL .kt');r[r.length-1].focus()};
+$('kDf').onclick=()=>{if(confirm('¿Volver al modelo original? Se perderán los cambios que no hayas guardado.'))loadK(DEF_CONTRATO)};
+$('kPv').onclick=async()=>{toast('Generando vista previa…');try{const b=await contractPdf(kSample(),readK());window.open(URL.createObjectURL(b),'_blank');$('tm').hidden=true}catch(e){$('tm').hidden=true;fail(e)}};
+$('kOk').onclick=()=>{const c=readK();S.contrato=c;db.doc('config/academia').set({contrato:c},{merge:true}).then(()=>toast('✔ Contrato guardado'),fail);$('oK').classList.remove('on')};
 $('bxDl').onclick=backup;$('bxUp').onchange=e=>{restore(e.target.files[0]);e.target.value=''};
-$('ctm').onclick=()=>{$('ctx').value=DEF_CT};
 applyBrand();boot();
 </script>
 </body>
