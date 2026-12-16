@@ -223,8 +223,9 @@ const SONGS=[
 {n:'Himno a la Alegría',e:'🎶',d:'Fácil',bpm:100,s:'E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4:1.5 D4:.5 D4:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:.5 C4:2'},
 {n:'Jingle Bells',e:'🔔',d:'Fácil',bpm:110,s:'E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:.5 E4:4'},
 {n:'Cumpleaños Feliz',e:'🎂',d:'Medio',bpm:90,s:'G4:.75 G4:.25 A4 G4 C5 B4:2 G4:.75 G4:.25 A4 G4 D5 C5:2 G4:.75 G4:.25 G5 E5 C5 B4 A4 F5:.75 F5:.25 E5 C5 D5 C5:2'},
-{n:'Para Elisa',e:'🎹',d:'Medio',bpm:80,s:'E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 A4:1.5 C4:.5 E4:.5 A4:.5 B4:1.5 E4:.5 G#4:.5 B4:.5 C5:1.5 E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 A4:2'}];
-const BN={C:0,D:2,E:4,F:5,G:7,A:9,B:11},NM=['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'],TT=2.4,G={sel:0,slow:0,run:0,auto:0,n:[],sc:0,cb:0,hits:0,t0:0,raf:0},fall=$('#fall'),ov=$('#ov'),msg=$('#msg');
+{n:'Para Elisa',e:'🎹',d:'Medio',bpm:80,s:'E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 A4:1.5 C4:.5 E4:.5 A4:.5 B4:1.5 E4:.5 G#4:.5 B4:.5 C5:1.5 E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 A4:2'},
+{n:'Noche de paz',e:'🕊️',d:'Himno',bpm:100,s:'G4:1.5 A4:.5 G4 E4:3 G4:1.5 A4:.5 G4 E4:3 D5:2 D5 B4:3 C5:2 C5 G4:3 A4:2 A4 C5:1.5 B4:.5 A4 G4:1.5 A4:.5 G4 E4:3 A4:2 A4 C5:1.5 B4:.5 A4 G4:1.5 A4:.5 G4 E4:3 D5:2 D5 F5:1.5 D5:.5 B4 C5:1.5 E5:1.5 C5:2 G4 E4:1.5 G4:.5 F4 D4:2 C4:3'}];
+  const BN={C:0,D:2,E:4,F:5,G:7,A:9,B:11},NM=['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'],TT=2.4,G={sel:0,slow:0,run:0,auto:0,n:[],sc:0,cb:0,hits:0,t0:0,raf:0},fall=$('#fall'),ov=$('#ov'),msg=$('#msg');
 function pop(t){msg.textContent=t;msg.className='';void msg.offsetWidth;msg.className='pp'}
 function upd(){$('#sc').textContent=G.sc;$('#cb').textContent=G.cb}
 function idle(){ov.hidden=false;ov.innerHTML=`<b>${SONGS[G.sel].n}</b>Pulsa <i>Jugar</i> y toca cada nota cuando llegue a la línea naranja`}
