@@ -211,6 +211,7 @@ service cloud.firestore {
 <li><b>Horario:</b> la semana ordenada por hora. Si dos clases superan los cupos, se marcan en rojo.</li>
 <li><b>Nuevos:</b> aquí llegan las solicitudes del formulario de pre-registro del sitio web. Contacta por WhatsApp y pulsa Inscribir para pasarlas a alumnos.</li>
 <li><b>Grupos:</b> cada alumno asiste 3 días por semana según su grupo (Lun-Mié-Vie o Mar-Jue-Sáb) y a una hora fija. Los grupos y el horario se cambian en ⚙️ Ajustes.</li>
+<li><b>Retirar alumno:</b> en Alumnos pulsa Retirar y elige el motivo (abandono, retiro voluntario, pausa o contrato finalizado). Se conservan sus datos, pagos y recibos; sale del horario y de los cobros. Lo ves en el filtro Retirados y puedes Reactivarlo. Eliminar solo se usa para borrar un registro por error.</li>
 <li><b>Asistencia:</b> cada día marca Presente, Falta o Licencia. Una licencia permite programar una clase de recuperación (ahora o después). Con varias faltas seguidas sale una alerta de posible abandono y puedes marcarlo.</li>
 <li><b>Contratos:</b> cada alumno tiene un contrato de 6 meses (se puede cambiar). En Alumnos pulsa Ver / imprimir para abrir el contrato en PDF, Enviar PDF para mandarlo por WhatsApp, Marcar firmado cuando lo firmen y Renovar al vencer. El texto, las variables, los márgenes y la letra se cambian en ⚙️ Ajustes → Editar contrato.</li>
 <li><b>Respaldo:</b> en ⚙️ Ajustes descarga un respaldo completo de tus datos. Hazlo cada semana y guarda el archivo en tu PC y en Drive.</li>
@@ -240,7 +241,7 @@ service cloud.firestore {
 <div class="f" style="margin-top:8px"><div><label>Alumnos a la vez (pianos/profesores)</label><input id="ca" type="number" min="1" value="1"></div><div><label>Duración de cada clase (min)</label><input id="sl" type="number" min="15" step="15" value="45"></div></div>
 <label style="margin-top:8px">Grupos de clases (días de asistencia por semana)</label><div id="gg"></div><button class="g" id="gAdd" type="button" style="margin-top:4px">+ Agregar grupo</button>
 <div class="f" style="margin-top:8px"><div><label>Faltas seguidas para alertar abandono</label><input id="al" type="number" min="1" value="3"></div></div>
-<div class="f" style="margin-top:8px"><div><label>Duración estándar del contrato (meses)</label><input id="cmd" type="number" min="1" value="6"></div></div>
+<div class="f" style="margin-top:8px"><div><label>Duración estándar del contrato (meses)</label><input id="cmd" type="number" min="1" value="6"></div><div><label>Cuota mensual por defecto (Bs.)</label><input id="cuo" type="number" min="0" value="300"></div></div>
 <button class="b" type="button" id="kOpen" style="margin-top:8px">✏️ Editar contrato (texto, variables y formato)</button>
 <label style="margin-top:8px">Enlace de la cámara en vivo para padres VIP (por defecto)</label><input id="cu" type="url" placeholder="https://meet.google.com/...">
 <label style="margin-top:8px">Horario de atención (deja vacío el día cerrado)</label><div id="hh"></div></div>
@@ -267,8 +268,11 @@ service cloud.firestore {
 <p class="mut over" id="lE2"></p><div class="row" style="margin-top:10px"><button class="b" id="lOk2">Guardar licencia</button><button class="g" id="lNo">Cancelar</button></div></div></div>
 <div class="ov" id="oQ"><div class="md"><h3>Programar recuperación</h3><p class="mut" id="qT"></p><div class="f"><div><label>Fecha</label><input id="qd" type="date"></div><div><label>Hora</label><input id="qt" type="time" value="14:00"></div></div>
 <p class="mut" id="qH"></p><p class="mut over" id="qE"></p><div class="row" style="margin-top:10px"><button class="b" id="qOk">Programar</button><button class="g" id="qNo">Cancelar</button></div></div></div>
-<div class="ov" id="oB"><div class="md"><h3>Marcar abandono</h3><p class="mut" id="bq"></p><label>Motivo</label><input id="bm" placeholder="Ej. dejó de asistir, se mudó, motivos económicos">
-<p class="mut">El alumno sale del horario y de los cupos, y deja de generar cobros. Podrás reactivarlo cuando vuelva.</p><div class="row" style="margin-top:10px"><button class="b" id="bOk">Confirmar abandono</button><button class="g" id="bNo">Cancelar</button></div></div></div>
+<div class="ov" id="oB"><div class="md"><h3>Retirar alumno</h3><p class="mut" id="bq"></p>
+<div class="f"><div><label>Motivo del retiro</label><select id="bty"><option value="abandono">Abandono (dejó de asistir)</option><option value="retirado">Retiro voluntario</option><option value="pausa">Pausa temporal</option><option value="finalizado">Finalizó su contrato</option></select></div><div><label>Fecha</label><input id="bfe" type="date"></div></div>
+<label style="margin-top:8px">Detalle (opcional)</label><input id="bm" placeholder="Ej. se mudó, motivos económicos, no contesta">
+<p class="mut">Se conservan todos sus datos: pagos, recibos, asistencia, contrato y fotos. El alumno sale del horario, de los cupos y de los cobros, y puedes reactivarlo cuando vuelva (filtro “Retirados” en Alumnos).</p>
+<div class="row" style="margin-top:10px"><button class="b" id="bOk">Confirmar retiro</button><button class="g" id="bNo">Cancelar</button></div></div></div>
 <div class="ov" id="oF"><div class="md" style="max-width:360px"><h3>Foto</h3>
 <div class="row" style="margin-bottom:8px"><label class="g" style="margin:0;cursor:pointer">📁 Archivo<input id="fF" type="file" accept="image/*" hidden></label><button class="g" type="button" id="fC">📷 Cámara</button></div>
 <div style="width:280px;max-width:100%;margin:auto"><canvas id="fK" width="280" height="280" style="width:100%;border-radius:12px;background:var(--bd);touch-action:none;cursor:grab"></canvas><video id="fV" autoplay playsinline muted hidden style="width:100%;border-radius:12px;transform:scaleX(-1)"></video></div>
@@ -297,7 +301,7 @@ service cloud.firestore {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const VER='3.3.0',CK='acadpiano.fbcfg',SK='acadpiano.seen2',TK='acadpiano.theme';
+const VER='3.4.1',CK='acadpiano.fbcfg',SK='acadpiano.seen2',TK='acadpiano.theme';
 const DAYS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const $=i=>document.getElementById(i);
@@ -312,7 +316,7 @@ const endT=(h,d)=>{const t=tm(h)+(+d||45);return String(Math.floor(t/60)%24).pad
 const DEFAULT_CFG={apiKey:"AIzaSyDPQ8rV1dgiF4dzYXrUATaN2vjURz5__k8",authDomain:"academiapiano-d3126.firebaseapp.com",projectId:"academiapiano-d3126",storageBucket:"academiapiano-d3126.firebasestorage.app",messagingSenderId:"364201800280",appId:"1:364201800280:web:ee88dd8d60f1657310d02d"};
 let cfg=null;try{cfg=JSON.parse(ls.g(CK))}catch(e){}
 if(!cfg||!cfg.apiKey)cfg=DEFAULT_CFG;
-let db,auth,S={name:'Armonía Musical',students:[],all:[],aband:[],att:[],rec:[],cap:1,slot:60,absLim:3,cMonths:6,contrato:null,groups:[{id:'g1',name:'Grupo 1',days:[0,2,4]},{id:'g2',name:'Grupo 2',days:[1,3,5]}],hours:{0:{a:'14:00',b:'21:00'},1:{a:'14:00',b:'21:00'},2:{a:'14:00',b:'21:00'},3:{a:'14:00',b:'21:00'},4:{a:'14:00',b:'21:00'},5:{a:'14:00',b:'21:00'}}},tab='r',editId=null,delArm=null,unsub=[];
+let db,auth,S={name:'Armonía Musical',students:[],all:[],aband:[],att:[],rec:[],cap:1,slot:60,absLim:3,cMonths:6,cuota:300,contrato:null,groups:[{id:'g1',name:'Grupo 1',days:[0,2,4]},{id:'g2',name:'Grupo 2',days:[1,3,5]}],hours:{0:{a:'14:00',b:'21:00'},1:{a:'14:00',b:'21:00'},2:{a:'14:00',b:'21:00'},3:{a:'14:00',b:'21:00'},4:{a:'14:00',b:'21:00'},5:{a:'14:00',b:'21:00'}}},tab='r',editId=null,delArm=null,unsub=[];
 const DEFB={color:'#F15A22',logo:'',dir:'Av. Cipriano Barace, Galerías de MUSERPOL, Oficina 7',tel:'+591 69657045',email:'',nit:'',fb:'facebook.com/profile.php?id=100086569037118',ig:'',tk:'@clases.piano.armo'};
 S.users=[];S.receipts=[];S.pre=[];S.brand=Object.assign({},DEFB);S.role=null;let dataUn=[],preId=null,newLogo=null,payS=null,payK=null,curR=null,REP={title:'',head:[],rows:[]};
 document.querySelectorAll('.vv').forEach(e=>e.textContent=VER);document.querySelector('.vv2').textContent='v'+VER;
@@ -334,7 +338,7 @@ function boot(){
         await ref.set({email:u.email,name:u.email.split('@')[0],role});if(role==='admin')await db.doc('config/admin').set({uid:u.uid})}
       unsub.push(ref.onSnapshot(x=>{S.me=x.data()||{};const r=S.role;S.role=S.me.role;if(r!==S.role)startData();else render()},fail));
     }catch(e){fail(e)}
-    unsub.push(db.doc('config/academia').onSnapshot(d=>{if(d.exists){const c=d.data();if(c.name)S.name=c.name;if(c.cfgv>=2){if(c.cap)S.cap=c.cap;if(c.slot)S.slot=c.slot;if(c.hours)S.hours=c.hours;if(c.groups)S.groups=c.groups;if(c.absLim)S.absLim=c.absLim}S.camUrl=c.camUrl||'';S.cMonths=c.cMonths||6;S.contrato=c.contrato||null;S.brand=Object.assign({},DEFB,c.brand||{});applyBrand()}render()},fail));
+    unsub.push(db.doc('config/academia').onSnapshot(d=>{if(d.exists){const c=d.data();if(c.name)S.name=c.name;if(c.cfgv>=2){if(c.cap)S.cap=c.cap;if(c.slot)S.slot=c.slot;if(c.hours)S.hours=c.hours;if(c.groups)S.groups=c.groups;if(c.absLim)S.absLim=c.absLim}S.camUrl=c.camUrl||'';S.cMonths=c.cMonths||6;S.cuota=c.cuota||300;S.contrato=c.contrato||null;S.brand=Object.assign({},DEFB,c.brand||{});applyBrand()}render()},fail));
     if(!ls.g(SK))$('oG').classList.add('on');
   });
 }
@@ -346,7 +350,7 @@ $('lOk').onclick=()=>{$('lE').textContent='';auth.signInWithEmailAndPassword($('
 $('lp').onkeydown=e=>{if(e.key==='Enter')$('lOk').click()};
 
 function pend(s){
-  const t=s.estado==='abandono'&&s.abandonoFecha?new Date(s.abandonoFecha+'T00:00'):today(),cur=mk(t),st=s.start?new Date(s.start+'T00:00'):t,paid=s.paid||{};
+  const t=out(s)&&rf(s)?new Date(rf(s)+'T00:00'):today(),cur=mk(t),st=s.start?new Date(s.start+'T00:00'):t,paid=s.paid||{};
   let y=st.getFullYear(),m=st.getMonth();const over=[];let status='ok',diff=null;
   while(y<t.getFullYear()||(y===t.getFullYear()&&m<=t.getMonth())){
     const k=y+'-'+String(m+1).padStart(2,'0'),due=new Date(y,m,s.payDay);
@@ -396,7 +400,7 @@ function startData(){
   dataUn.forEach(f=>f());dataUn=[];
   if(!S.role||S.role==='pendiente'){render();return}
   const q=S.role==='docente'?col().where('docenteUid','==',S.uid):col();
-  dataUn.push(q.onSnapshot(x=>{S.all=x.docs.map(d=>Object.assign({paid:{}},d.data(),{id:d.id}));S.students=S.all.filter(s=>s.estado!=='abandono');S.aband=S.all.filter(s=>s.estado==='abandono');render()},fail));
+  dataUn.push(q.onSnapshot(x=>{S.all=x.docs.map(d=>Object.assign({paid:{}},d.data(),{id:d.id}));S.students=S.all.filter(s=>!out(s));S.aband=S.all.filter(out);render()},fail));
   dataUn.push(db.collection('users').onSnapshot(x=>{S.users=x.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},fail));
   if(can('rec'))dataUn.push(db.collection('receipts').orderBy('num','desc').limit(50).onSnapshot(x=>{S.receipts=x.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},fail));
   if(can('pre'))dataUn.push(db.collection('preinscripciones').orderBy('fecha','desc').limit(100).onSnapshot(x=>{S.pre=x.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},fail));
@@ -410,12 +414,12 @@ const rcHTML=r=>`<div style="font-family:system-ui,sans-serif;color:#111;backgro
 function printHTML(h){$('pa').innerHTML='<div style="font-family:system-ui,sans-serif;color:#111">'+h+'</div>';window.print()}
 function showR(r){if(!r)return;curR=r;$('rB').innerHTML=rcHTML(r);
   $('rWa').href='https://wa.me/'+pnum(r.tel)+'?text='+encodeURIComponent(`Recibo N° ${rno(r.num)} — ${S.name}\nAlumno: ${r.studentName}\nConcepto: ${r.concept}\nMonto: ${bs(r.amount)} (${r.method})${r.parcial?'\nSaldo pendiente: '+bs(r.balance):''}\nFecha: ${r.date}\n¡Gracias!`);$('oR').classList.add('on')}
-function openC(id){const s=S.students.find(x=>x.id===id);if(!s)return;payS=s;payK=pend(s).over[0]||mk(today());const a=part(s,payK),rem=s.fee-a;$('cT2').textContent=s.name+' — '+MES[+payK.slice(5)-1]+' '+payK.slice(0,4);$('cH').textContent='Cuota '+bs(s.fee)+(a?' · ya abonó '+bs(a):'')+' · saldo '+bs(rem)+'. Puedes cobrar menos para registrar un pago parcial.';$('cE2').textContent='';$('cA').value=rem;$('cM').value='Efectivo';$('cN').value='';$('oC').classList.add('on')}
+function openC(id){const s=S.all.find(x=>x.id===id);if(!s)return;payS=s;payK=pend(s).over[0]||mk(today());const a=part(s,payK),rem=s.fee-a;$('cT2').textContent=s.name+' — '+MES[+payK.slice(5)-1]+' '+payK.slice(0,4);$('cH').textContent='Cuota '+bs(s.fee)+(a?' · ya abonó '+bs(a):'')+' · saldo '+bs(rem)+'. Puedes cobrar menos para registrar un pago parcial.';$('cE2').textContent='';$('cA').value=rem;$('cM').value='Efectivo';$('cN').value='';$('oC').classList.add('on')}
 function anular(id){if(delArm!==id){delArm=id;return render()}delArm=null;const r=S.receipts.find(x=>x.id===id);if(!r)return;const sref=col().doc(r.studentId),rref=db.collection('receipts').doc(id),FV=firebase.firestore.FieldValue;
   db.runTransaction(async t=>{const sd=await t.get(sref);t.delete(rref);if(!sd.exists)return;const d=sd.data(),k=r.month,tot=Math.max(0,(((d.partial||{})[k])||0)-r.amount),u={};u['partial.'+k]=tot>0?tot:FV.delete();if(tot<(d.fee||0)-0.001)u['paid.'+k]=FV.delete();t.update(sref,u)}).catch(fail)}
 function renderU(){$('uL').innerHTML=S.users.map(u=>`<div class="row" style="margin-bottom:6px"><div class="sp"><input data-un="${u.id}" value="${esc(u.name)}"><span class="mut">${esc(u.email)}</span></div><select data-ur="${u.id}" ${u.id===S.uid?'disabled':''}>${ROLES.map(r=>`<option ${r===u.role?'selected':''}>${r}</option>`).join('')}</select></div>`).join('')}
 const rX=()=>S.receipts.map(r=>`<div class="card row"><div class="sp"><b>N° ${rno(r.num)}</b> · ${esc(r.studentName)}<div class="mut">${esc(r.date)} · ${esc(r.concept)} · ${esc(r.method)} · ${bs(r.amount)}</div></div><button class="g" data-rp="${r.id}">Ver / imprimir</button>${can('del')?`<button class="g d" data-an="${r.id}">${delArm===r.id?'¿Seguro?':'Anular'}</button>`:''}</div>`).join('')||'<div class="card empty">Aún no hay recibos. Se crean al cobrar en Pagos.</div>';
-const rI=()=>`<div class="card"><div class="f"><div><label>Informe</label><select id="it"><option value="al">Lista de alumnos</option><option value="mo">Alumnos con deuda</option><option value="co">Cobros del mes</option><option value="as">Asistencia acumulada</option><option value="ab">Abandonos</option><option value="ct">Contratos</option></select></div><div><label>Mes (para cobros)</label><input id="im" type="month" value="${mk(today())}"></div></div><div class="row" style="margin-top:8px"><button class="b" id="gen">Generar</button><button class="g" id="ipr">Imprimir</button><button class="g" id="csv">Descargar CSV</button></div></div><div class="card" id="ro" style="overflow:auto"><span class="mut">Elige un informe y pulsa Generar.</span></div>`;
+const rI=()=>`<div class="card"><div class="f"><div><label>Informe</label><select id="it"><option value="al">Lista de alumnos</option><option value="mo">Alumnos con deuda</option><option value="co">Cobros del mes</option><option value="as">Asistencia acumulada</option><option value="ab">Retirados y abandonos</option><option value="ct">Contratos</option></select></div><div><label>Mes (para cobros)</label><input id="im" type="month" value="${mk(today())}"></div></div><div class="row" style="margin-top:8px"><button class="b" id="gen">Generar</button><button class="g" id="ipr">Imprimir</button><button class="g" id="csv">Descargar CSV</button></div></div><div class="card" id="ro" style="overflow:auto"><span class="mut">Elige un informe y pulsa Generar.</span></div>`;
 const tbl=()=>REP.head.length?`<table class="rt"><tr>${REP.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${REP.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`:'';
 async function gen(){
   const t=$('it').value,m=$('im').value||mk(today());let title,head,rows;
@@ -424,7 +428,7 @@ async function gen(){
   else if(t==='mo'){title='Alumnos con deuda';head=['Alumno','Tutor','Teléfono','Meses vencidos','Deuda'];rows=ss.map(s=>({s,p:pend(s)})).filter(x=>x.p.over.length).map(({s,p})=>[s.name,s.tutor||'',s.tel,p.over.map(k=>MES[+k.slice(5)-1]).join(', '),bs(owe(s,p))]);rows.push(['TOTAL','','','',bs(ss.reduce((a,s)=>a+owe(s,pend(s)),0))])}
   else if(t==='as'){title='Asistencia acumulada';head=['Alumno','Grupo','Asistió','Faltas','Licencias','% asistencia','Faltas seguidas'];rows=ss.map(s=>{const c=s.stats||{},a=c.asistio||0,f=c.falta||0,l=c.licencia||0,tt=a+f+l;return[s.name,grp(s)?grp(s).name:'',a,f,l,tt?Math.round(a/tt*100)+'%':'—',s.streak||0]})}
   else if(t==='ct'){title='Contratos de alumnos';head=['Alumno','Tutor','Teléfono','Inicio','Fin','Estado','Días','Firmado','Renovaciones'];rows=ss.map(s=>{const c=ctr(s);return[s.name,s.tutor||'',s.tel,dmy(c.st),dmy(c.end),c.est==='por_vencer'?'por vencer':c.est,c.dias,s.cSigned?'Sí':'No',s.cRenew||0]})}
-  else if(t==='ab'){title='Alumnos que abandonaron';head=['Alumno','Tutor','Teléfono','Fecha','Motivo','Deuda'];rows=S.aband.map(s=>[s.name,s.tutor||'',s.tel,s.abandonoFecha||'',s.abandonoMotivo||'',bs(owe(s,pend(s)))])}
+  else if(t==='ab'){title='Alumnos retirados y abandonos';head=['Alumno','Estado','Tutor','Teléfono','Fecha','Motivo','Deuda'];rows=S.aband.map(s=>[s.name,ESTL[s.estado]||s.estado,s.tutor||'',s.tel,dmy(rf(s)),rm(s),bs(owe(s,pend(s)))])}
   else{title='Cobros de '+MES[+m.slice(5)-1]+' '+m.slice(0,4);head=['N°','Fecha','Alumno','Concepto','Forma','Monto'];
     try{const q=await db.collection('receipts').where('date','>=',m+'-01').where('date','<=',m+'-31').get(),rs=q.docs.map(d=>d.data()).sort((a,b)=>a.num-b.num);
       rows=rs.map(r=>[rno(r.num),r.date,r.studentName,r.concept,r.method,bs(r.amount)]);
@@ -462,7 +466,7 @@ async function markAtt(s,date,status,o){o=o||{};const FV=firebase.firestore.Fiel
 function openL(id){const st=S.students.find(x=>x.id===id);if(!st)return;licS=st;$('lT').textContent=st.name+' — '+attDate;$('ln').value='';$('lr').value='por_programar';$('lr').querySelector('[value=ahora]').hidden=!can('edit');$('lw').hidden=true;$('ld').value=attDate;$('lE2').textContent='';$('oL').classList.add('on')}
 function openQ(id){const a=S.rec.find(x=>x.id===id);if(!a)return;recA=a;$('qT').textContent=a.studentName+' — licencia del '+a.date;$('qd').value=a.recDate||iso(today());$('qt').value=a.recTime||'14:00';$('qE').textContent='';updQ();$('oQ').classList.add('on')}
 function updQ(){const d=$('qd').value,t=$('qt').value;if(!d||!t)return 0;const f=recFree(d,t),r=hrs((new Date(d+'T00:00').getDay()+6)%7);let m=f>0?'✅ Cupos libres: '+f:'⛔ Horario lleno';if(!r||tm(t)<r[0]||tm(t)+(+S.slot||60)>r[1])m+=' · ⚠️ fuera del horario de atención';$('qH').textContent=m;$('qH').className='mut '+(f>0?'ok':'over');return f}
-function openB(id){const st=S.students.find(x=>x.id===id);if(!st)return;abS=st;$('bq').textContent=st.name;$('bm').value='';$('oB').classList.add('on')}
+function openB(id){const st=S.students.find(x=>x.id===id);if(!st)return;abS=st;$('bq').textContent=st.name;$('bm').value='';$('bty').value='abandono';$('bfe').value=iso(today());$('oB').classList.add('on')}
 function renderG(){$('gg').innerHTML=gDraft.map((g,i)=>`<div class="row" data-g="${i}" style="margin-bottom:6px"><input class="gn" value="${esc(g.name)}" style="width:120px">${DS.map((n,d)=>`<label class="ck"><input type="checkbox" class="gd" value="${d}" ${g.days.includes(d)?'checked':''}>${n}</label>`).join('')}<button type="button" class="g d" data-gx="${i}">✕</button></div>`).join('')}
 function readG(){return[...document.querySelectorAll('#gg [data-g]')].map((r,i)=>({id:(gDraft[i]&&gDraft[i].id)||('g'+Date.now().toString(36)+i),name:r.querySelector('.gn').value.trim()||('Grupo '+(i+1)),days:[...r.querySelectorAll('.gd:checked')].map(x=>+x.value)})).filter(g=>g.days.length)}
 const PH="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56'%3E%3Crect width='56' height='56' fill='%23cfc6bb'/%3E%3Ccircle cx='28' cy='21' r='10' fill='%23f6efe6'/%3E%3Cpath d='M8 56c2-14 12-20 20-20s18 6 20 20z' fill='%23f6efe6'/%3E%3C/svg%3E";
@@ -504,7 +508,7 @@ const dmy=d=>d?d.split('-').reverse().join('/'):'';
 const addM=(ds,n)=>{const d=new Date(ds+'T00:00'),dd=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(dd,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));d.setDate(d.getDate()-1);return iso(d)};
 function ctr(s){const st=s.cStart||s.start||iso(today()),m=s.cMonths||S.cMonths||6,end=s.cEnd||addM(st,m),dias=Math.round((new Date(end+'T00:00')-today())/864e5);return{st,m,end,dias,est:dias<0?'vencido':dias<=30?'por_vencer':'vigente'}}
 const ctrLine=s=>{const c=ctr(s);return`<div class="mut">📄 Contrato de ${c.m} meses: ${dmy(c.st)} → ${dmy(c.end)} · <span class="${c.est==='vigente'?'ok':c.est==='por_vencer'?'soon':'over'}">${c.est==='vigente'?'vigente ('+c.dias+' días)':c.est==='por_vencer'?'vence en '+c.dias+' días':'vencido hace '+(-c.dias)+' días'}</span>${s.cSigned?' · ✔ firmado':' · sin firma'}</div>`};
-const contractBtns=s=>can('edit')&&s.estado!=='abandono'?`<button class="g" data-ct="${s.id}">📄 Ver / imprimir</button><button class="g" data-cw="${s.id}">📤 Enviar PDF</button>${s.cSigned?'':`<button class="g" data-cf="${s.id}">Marcar firmado</button>`}${ctr(s).est!=='vigente'?`<button class="g" data-cr="${s.id}">${delArm==='cr'+s.id?'¿Renovar?':'Renovar'}</button>`:''}`:'';
+const contractBtns=s=>can('edit')&&!out(s)?`<button class="g" data-ct="${s.id}">📄 Ver / imprimir</button><button class="g" data-cw="${s.id}">📤 Enviar PDF</button>${s.cSigned?'':`<button class="g" data-cf="${s.id}">Marcar firmado</button>`}${ctr(s).est!=='vigente'?`<button class="g" data-cr="${s.id}">${delArm==='cr'+s.id?'¿Renovar?':'Renovar'}</button>`:''}`:'';
 function renewC(id){const s=S.all.find(x=>x.id===id);if(!s)return;const c=ctr(s),t=iso(today()),d=new Date(c.end+'T00:00');d.setDate(d.getDate()+1);const ns=c.end>=t?iso(d):t,m=s.cMonths||S.cMonths||6;col().doc(id).update({cStart:ns,cMonths:m,cEnd:addM(ns,m),cSigned:false,cRenew:firebase.firestore.FieldValue.increment(1)}).catch(fail)}
 function numLetras(n){n=Math.floor(Math.abs(+n||0));if(n===0)return'cero';
   const U=['','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiuno','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'],D=['','','','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'],C=['','ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'];
@@ -586,6 +590,10 @@ async function restore(f){if(!f)return;let d;try{d=JSON.parse(await f.text())}ca
   $('bxMsg').textContent='Restaurando '+jobs.length+' registros…';
   for(let i=0;i<jobs.length;i+=20)await Promise.all(jobs.slice(i,i+20).map(([ref,data])=>ref.set(deser(data)).then(()=>ok++,()=>bad++)));
   $('bxMsg').textContent='✔ Restaurados '+ok+' registros'+(bad?' · '+bad+' omitidos (ya existían o sin permiso)':'')+'. Los usuarios y roles no se restauran: se crean en Firebase.'}
+const OUT=['abandono','retirado','pausa','finalizado'],ESTL={abandono:'Abandono',retirado:'Retirado',pausa:'En pausa',finalizado:'Finalizó'};
+const out=s=>OUT.includes(s.estado),rf=s=>s.retiroFecha||s.abandonoFecha||'',rm=s=>s.retiroMotivo||s.abandonoMotivo||'';
+const retBtn=s=>can('edit')&&!out(s)?`<button class="g" data-ab="${s.id}">Retirar</button>`:'';
+let alF='act';
 function rR(){
   const t=today(),dow=(t.getDay()+6)%7,cur=mk(t);
   const P=can('pay'),st=S.students.map(s=>({s,p:pend(s)})),over=st.filter(x=>x.p.status==='over'),soon=st.filter(x=>x.p.status==='soon');
@@ -599,12 +607,13 @@ function rR(){
   return h+(hoy.length?hoy.map(s=>`<div class="cl"><b>${s.time}</b><div class="sp">${esc(s.name)}<div class="mut">${esc(s.level)} · ${s.dur} min</div></div><a class="g" target="_blank" rel="noopener" href="${wa(s,'cl')}">Avisar</a></div>`).join(''):'<div class="card empty">No hay clases hoy</div>');
 }
 function rA(){
-  let h=can('edit')?'<div class="row" style="margin-bottom:10px"><button class="b" id="add">+ Inscribir alumno</button></div>':'';
+  const nOut=S.all.filter(out).length;
+  let h='<div class="row" style="margin-bottom:10px">'+(can('edit')?'<button class="b" id="add">+ Inscribir alumno</button>':'')+[['act','Activos ('+(S.all.length-nOut)+')'],['ret','Retirados ('+nOut+')'],['all','Todos']].map(([k,l])=>`<button class="g ${alF===k?'sel':''}" data-af="${k}">${l}</button>`).join('')+'</div>';
   if(!S.all.length)return h+'<div class="card empty">Aún no hay alumnos. Pulsa “Inscribir alumno”.</div>';
-  return h+[...S.all].sort((a,b)=>a.name.localeCompare(b.name)).map(s=>`<div class="card"><div class="row">${avs(s)}<div class="sp"><b>${esc(s.name)}</b> <span class="mut">${s.age?s.age+' años · ':''}${esc(s.level)}</span>${s.vip?' <span class="badge ok">⭐ VIP</span>':''}${s.estado==='abandono'?' <span class="badge over">Abandono</span>':''}
-  <div class="mut">${dlabel(s)} ${s.time}–${endT(s.time,s.dur)} · ${bs(s.fee)}/mes · cobro día ${s.payDay}</div>${s.estado==='abandono'?'':ctrLine(s)}${s.estado==='abandono'?`<div class="mut over">Abandono ${esc(s.abandonoFecha||'')}${s.abandonoMotivo?' · '+esc(s.abandonoMotivo):''}</div>`:''}
+  return h+(S.all.filter(s=>alF==='all'||(alF==='ret')===out(s)).sort((a,b)=>a.name.localeCompare(b.name)).map(s=>`<div class="card"><div class="row">${avs(s)}<div class="sp"><b>${esc(s.name)}</b> <span class="mut">${s.age?s.age+' años · ':''}${esc(s.level)}</span>${s.vip?' <span class="badge ok">⭐ VIP</span>':''}${out(s)?` <span class="badge over">${ESTL[s.estado]||s.estado}</span>`:''}
+  <div class="mut">${dlabel(s)} ${s.time}–${endT(s.time,s.dur)} · ${bs(s.fee)}/mes · cobro día ${s.payDay}</div>${out(s)?'':ctrLine(s)}${out(s)?`<div class="mut over">${ESTL[s.estado]||s.estado}${rf(s)?' desde '+dmy(rf(s)):''}${rm(s)?' · '+esc(rm(s)):''}${owe(s,pend(s))>0?' · deuda pendiente '+bs(owe(s,pend(s))):''} · sus datos, pagos y recibos se conservan</div>`:''}
   <div class="mut">👨‍🏫 ${esc(dName(s.docenteUid))} · 📞 ${esc(s.tel)}${s.tutor?' · Tutor: '+esc(s.tutor):''}${s.start?' · Desde '+s.start:''}</div>${s.notes?'<div class="mut">📝 '+esc(s.notes)+'</div>':''}</div>
-  ${s.estado==='abandono'&&can('edit')?`<button class="g" data-ra="${s.id}">Reactivar</button>`:''}${liveBtns(s)}${contractBtns(s)}${can('edit')?`<button class="g" data-e="${s.id}">Editar</button>`:''}${can('del')?`<button class="g d" data-d="${s.id}">${delArm===s.id?'¿Seguro?':'Eliminar'}</button>`:''}</div></div>`).join('');
+  ${out(s)&&can('edit')?`<button class="g" data-ra="${s.id}">Reactivar</button>`:''}${out(s)&&can('pay')&&owe(s,pend(s))>0?`<button class="b" data-c="${s.id}">Cobrar deuda</button>`:''}${retBtn(s)}${liveBtns(s)}${contractBtns(s)}${can('edit')?`<button class="g" data-e="${s.id}">Editar</button>`:''}${can('del')?`<button class="g d" data-d="${s.id}">${delArm===s.id?'¿Seguro?':'Eliminar'}</button>`:''}</div></div>`).join('')||'<div class="card empty">No hay alumnos en esta vista.</div>');
 }
 function rH(){
   const c=conflicts();let h=c.size?'<div class="card over">⚠️ Hay clases que se cruzan en el mismo horario (marcadas en rojo).</div>':'';
@@ -639,8 +648,9 @@ $('m').onclick=e=>{
   if(g('an'))return anular(g('an'));
   if(g('at')){const q=g('at').split('|'),st=S.students.find(x=>x.id===q[0]);if(!st)return;if(q[1]==='licencia')return openL(st.id);const a=S.att.find(x=>x.id===st.id+'_'+attDate);if(a&&a.status===q[1])return;return markAtt(st,attDate,q[1])}
   if(g('ad')!==undefined){const v=+g('ad');if(v===0)attDate=iso(today());else{const d=new Date(attDate+'T00:00');d.setDate(d.getDate()+v);attDate=iso(d)}subAtt();return render()}
+  if(g('af')){alF=g('af');return render()}
   if(g('ab'))return openB(g('ab'));
-  if(g('ra'))return col().doc(g('ra')).update({estado:'activo',streak:0,abandonoFecha:firebase.firestore.FieldValue.delete(),abandonoMotivo:firebase.firestore.FieldValue.delete()}).catch(fail);
+  if(g('ra')){const FV=firebase.firestore.FieldValue;return col().doc(g('ra')).update({estado:'activo',streak:0,retiroFecha:FV.delete(),retiroMotivo:FV.delete(),abandonoFecha:FV.delete(),abandonoMotivo:FV.delete()}).catch(fail)}
   if(g('rr')){const q=g('rr').split('|');return db.collection('attendance').doc(q[0]).update({recState:q[1],recOpen:false}).catch(fail)}
   if(g('pg'))return openQ(g('pg'));
   if(g('ct'))return viewContract(S.all.find(x=>x.id===g('ct')));
@@ -654,7 +664,7 @@ $('m').onclick=e=>{
   if(e.target.id==='ipr')return printHTML(hdr()+'<h2>'+esc(REP.title)+'</h2>'+tbl()+ftr());
   if(e.target.id==='csv')return csv();
   if(g('n')){const q=g('n').split('|');return openS(null,q[0],q[1])}
-  if(g('d')){if(delArm===g('d')){col().doc(g('d')).delete().catch(fail);delArm=null}else delArm=g('d');return render()}
+  if(g('d')){if(delArm===g('d')){delArm=null;if(confirm('¿Eliminar DEFINITIVAMENTE a este alumno? Se borran todos sus datos y no se puede deshacer.\n\nSi solo dejó de asistir, usa “Retirar” para conservar su historial.'))col().doc(g('d')).delete().catch(fail)}else delArm=g('d');return render()}
   if(g('c'))return openC(g('c'));
   if(g('u')){const s=S.students.find(x=>x.id===g('u')),k=Object.keys(s.paid||{}).sort().pop();if(k)col().doc(s.id).update({['paid.'+k]:firebase.firestore.FieldValue.delete(),['partial.'+k]:firebase.firestore.FieldValue.delete()}).catch(fail)}
 };
@@ -664,7 +674,7 @@ function openS(id,dy,hr,pre){preId=pre||null;
   $('dy').innerHTML=(S.groups||[]).map(g=>`<option value="${g.id}">${esc(g.name)} · ${g.days.map(i=>DS[i]).join('-')}</option>`).join('');
   $('n').value=s?s.name:'';$('ag').value=s?s.age:'';$('tel').value=s?s.tel:'';$('tu').value=s?s.tutor:'';
   $('lv').value=s?s.level:'Inicial';$('dy').value=s?(s.group||groupOfDay(s.day)):groupOfDay(0);$('hr').value=s?s.time:'14:00';$('du').value=s?s.dur:S.slot;
-  $('fe').value=s?s.fee:150;$('pd').value=s?s.payDay:5;$('st').value=s?s.start:iso(today());$('nt').value=s?s.notes:'';if(!s&&dy!=null){$('dy').value=dy;$('hr').value=hr}$('dc').innerHTML='<option value="">— Sin asignar —</option>'+teachers().map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('');$('dc').value=s&&s.docenteUid||'';$('ni').value=s&&s.nit||'';$('rz').value=s&&s.rs||'';$('ci').value=s&&s.tutorCi||'';$('cmo').value=s&&s.cMonths||S.cMonths||6;fotos.A=s&&s.foto||'';fotos.T=s&&s.fotoT||'';$('pvA').src=fotos.A||PH;$('pvT').src=fotos.T||PH;$('vp').value=s&&s.vip?'1':'';$('cu2').value=s&&s.camUrl||'';if(pre){const q=S.pre.find(x=>x.id===pre);if(q){$('n').value=(q.nombre+' '+q.apellido).trim();$('tel').value=q.celular}}updF();
+  $('fe').value=s?s.fee:(S.cuota||300);$('pd').value=s?s.payDay:5;$('st').value=s?s.start:iso(today());$('nt').value=s?s.notes:'';if(!s&&dy!=null){$('dy').value=dy;$('hr').value=hr}$('dc').innerHTML='<option value="">— Sin asignar —</option>'+teachers().map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('');$('dc').value=s&&s.docenteUid||'';$('ni').value=s&&s.nit||'';$('rz').value=s&&s.rs||'';$('ci').value=s&&s.tutorCi||'';$('cmo').value=s&&s.cMonths||S.cMonths||6;fotos.A=s&&s.foto||'';fotos.T=s&&s.fotoT||'';$('pvA').src=fotos.A||PH;$('pvT').src=fotos.T||PH;$('vp').value=s&&s.vip?'1':'';$('cu2').value=s&&s.camUrl||'';if(pre){const q=S.pre.find(x=>x.id===pre);if(q){$('n').value=(q.nombre+' '+q.apellido).trim();$('tel').value=q.celular}}updF();
   $('oS').classList.add('on');
 }
 $('sNo').onclick=()=>$('oS').classList.remove('on');
@@ -685,14 +695,14 @@ const closeG=()=>{$('oG').classList.remove('on');ls.s(SK,'1')};
 $('bG').onclick=()=>$('oG').classList.add('on');$('gOk').onclick=closeG;
 $('bA').onclick=()=>{const b=S.brand||{},c=can('cfg');newLogo=null;
   ['cfgA','usrA','impA','bkA'].forEach(i=>$(i).hidden=!c);$('bxMsg').textContent='';$('iR').hidden=!c;
-  $('an').value=S.name;$('cu').value=S.camUrl||'';$('cmd').value=S.cMonths||6;gDraft=JSON.parse(JSON.stringify(S.groups||[]));renderG();$('al').value=S.absLim||3;$('ca').value=S.cap;$('sl').value=S.slot;$('bc').value=b.color||'#F15A22';$('bd').value=b.dir||'';$('bt').value=b.tel||'';$('be').value=b.email||'';$('bn').value=b.nit||'';$('bf').value=b.fb||'';$('bi').value=b.ig||'';$('bk').value=b.tk||'';$('bp').src=b.logo||'';$('bp').hidden=!b.logo;$('iM').textContent='';
+  $('an').value=S.name;$('cu').value=S.camUrl||'';$('cmd').value=S.cMonths||6;$('cuo').value=S.cuota||300;gDraft=JSON.parse(JSON.stringify(S.groups||[]));renderG();$('al').value=S.absLim||3;$('ca').value=S.cap;$('sl').value=S.slot;$('bc').value=b.color||'#F15A22';$('bd').value=b.dir||'';$('bt').value=b.tel||'';$('be').value=b.email||'';$('bn').value=b.nit||'';$('bf').value=b.fb||'';$('bi').value=b.ig||'';$('bk').value=b.tk||'';$('bp').src=b.logo||'';$('bp').hidden=!b.logo;$('iM').textContent='';
   $('hh').innerHTML=DAYS.map((d,i)=>{const h=(S.hours||{})[i]||{};return`<div class="row" style="margin-bottom:4px"><span style="width:90px">${d}</span><input type="time" id="ha${i}" value="${h.a||''}" style="flex:1"><input type="time" id="hb${i}" value="${h.b||''}" style="flex:1"></div>`}).join('');
   renderU();$('oA').classList.add('on')};
 $('aOk').onclick=()=>{if(!can('cfg')){$('oA').classList.remove('on');return}
   const n=$('an').value.trim()||'Armonía Musical',hours={},o=S.brand||{};
   DAYS.forEach((d,i)=>{const a=$('ha'+i).value,b=$('hb'+i).value;if(a&&b&&b>a)hours[i]={a,b}});
   const brand={color:$('bc').value,logo:newLogo||o.logo||'',dir:$('bd').value.trim(),tel:$('bt').value.trim(),email:$('be').value.trim(),nit:$('bn').value.trim(),fb:$('bf').value.trim(),ig:$('bi').value.trim(),tk:$('bk').value.trim()};
-  db.doc('config/academia').set({name:n,cap:Math.max(1,+$('ca').value||1),slot:Math.max(15,+$('sl').value||60),cfgv:2,cMonths:Math.max(1,+$('cmd').value||6),contrato:S.contrato||{},groups:readG().length?readG():S.groups,absLim:Math.max(1,+$('al').value||3),hours,brand,camUrl:/^https:\/\//i.test($('cu').value.trim())?$('cu').value.trim():''}).catch(fail);$('oA').classList.remove('on')};
+  db.doc('config/academia').set({name:n,cap:Math.max(1,+$('ca').value||1),slot:Math.max(15,+$('sl').value||60),cfgv:2,cMonths:Math.max(1,+$('cmd').value||6),cuota:Math.max(0,+$('cuo').value||300),contrato:S.contrato||{},groups:readG().length?readG():S.groups,absLim:Math.max(1,+$('al').value||3),hours,brand,camUrl:/^https:\/\//i.test($('cu').value.trim())?$('cu').value.trim():''}).catch(fail);$('oA').classList.remove('on')};
 $('bX').onclick=()=>auth.signOut();
 $('lo').onclick=()=>{$('oA').classList.remove('on');auth.signOut()};
 $('rc').onclick=()=>{ls.r(CK);location.reload()};
@@ -727,7 +737,7 @@ $('qNo').onclick=()=>$('oQ').classList.remove('on');
 $('qOk').onclick=()=>{if(!$('qd').value||!$('qt').value){$('qE').textContent='Elige fecha y hora.';return}if(updQ()<=0){$('qE').textContent='Ese horario está lleno. Elige otro.';return}
   db.collection('attendance').doc(recA.id).update({recState:'programada',recOpen:true,recDate:$('qd').value,recTime:$('qt').value}).catch(fail);$('oQ').classList.remove('on')};
 $('bNo').onclick=()=>$('oB').classList.remove('on');
-$('bOk').onclick=()=>{if(!abS)return;col().doc(abS.id).update({estado:'abandono',abandonoFecha:iso(today()),abandonoMotivo:$('bm').value.trim()}).catch(fail);$('oB').classList.remove('on')};
+$('bOk').onclick=()=>{if(!abS)return;col().doc(abS.id).update({estado:$('bty').value,retiroFecha:$('bfe').value||iso(today()),retiroMotivo:$('bm').value.trim()}).catch(fail);$('oB').classList.remove('on')};
 $('gAdd').onclick=()=>{gDraft=readG();gDraft.push({id:'g'+Date.now().toString(36),name:'Grupo '+(gDraft.length+1),days:[]});renderG()};
 $('gg').onclick=e=>{const x=e.target.dataset.gx;if(x!==undefined){gDraft=readG();gDraft.splice(+x,1);renderG()}};
 $('oS').onclick=e=>{const t=e.target;if(t.dataset.ph)openF(t.dataset.ph);if(t.dataset.px)setPh(t.dataset.px,'')};
